@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Luyện nghe JLPT N3 và lưu từ vựng, đoạn audio cần ôn.">
+  <title>Chōkai · Luyện nghe JLPT N3</title>
+  <link rel="stylesheet" href="style.css?v=17">
+  <script src="speed-practice.js?v=14" defer></script>
+  <script src="speed-points.js?v=4" defer></script>
+  <script src="speed-gist.js?v=1" defer></script>
+  <script src="speed-speech.js?v=1" defer></script>
+  <script src="speed-response.js?v=1" defer></script>
+  <script src="shin-intro.js?v=1" defer></script>
+  <script src="lessons.js?v=9" defer></script>
+  <script src="shin-mock-data.js?v=1" defer></script>
+  <script src="speed-mocks.js?v=3" defer></script>
+  <script src="shin-sound-data.js?v=2" defer></script>
+  <script src="shin-speech-data.js?v=1" defer></script>
+  <script src="shin-response-data.js?v=1" defer></script>
+  <script src="shin-tasks-data.js?v=2" defer></script>
+  <script src="shin-points-data.js?v=1" defer></script>
+  <script src="shin-gist-data.js?v=2" defer></script>
+  <script src="sou-pronunciation-data.js?v=3" defer></script>
+  <script src="sou-grammar-1-data.js?v=2" defer></script>
+  <script src="sou-grammar-2-data.js?v=2" defer></script>
+  <script src="sou-course-shared.js?v=1" defer></script>
+  <script src="sou-course-options.js?v=1" defer></script>
+  <script src="sou-course-spoken.js?v=1" defer></script>
+  <script src="sou-course-data.js?v=1" defer></script>
+  <script src="shin-sounds.js?v=11" defer></script>
+  <script src="speed-warmup-data.js?v=1" defer></script>
+  <script src="speed-warmup.js?v=1" defer></script>
+  <script src="app.js?v=19" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#home" aria-label="Chōkai, trang chủ">
+      <span class="brand-mark" aria-hidden="true">聴</span>
+      <span><strong>Chōkai<span class="brand-dot">.</span></strong><small>Phòng luyện nghe N3</small></span>
+    </a>
+    <nav id="nav" aria-label="Điều hướng chính">
+      <a href="#home" data-page="home"><span aria-hidden="true">⌂</span> Tổng quan</a>
+      <a href="#library" data-page="library"><span aria-hidden="true">▤</span> Giáo trình</a>
+      <a href="#review" data-page="review"><span aria-hidden="true">◎</span> Ôn lại <b id="nav-count" hidden></b></a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="local-icon" aria-hidden="true">◈</span>
+      <div><strong>Tiến độ cá nhân</strong><small id="sync-status" role="status">Đang tải tiến độ…</small><button id="account-signout" class="account-signout" type="button" hidden>Đăng xuất</button></div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"><p class="muted" role="status">Đang mở bài học…</p></main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="dictionary" aria-labelledby="lookup-title"></dialog>
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+    <h2 id="account-title">Tài khoản Chōkai</h2>
+    <p id="account-status" class="muted" role="status"></p>
+    <form id="account-form">
+      <label>Email <input name="email" type="email" autocomplete="username" required maxlength="320"></label>
+      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+      <button class="button primary" type="submit">Đăng nhập</button>
+    </form>
+    <button id="account-retry" class="button primary" type="button" hidden>Tải lại</button>
+  </dialog>
+  <input type="file" id="restore" accept=".json,application/json" hidden>
+  <noscript>Hãy bật JavaScript để làm bài và lưu tiến độ.</noscript>
+</body>
+</html>

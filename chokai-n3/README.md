@@ -1,0 +1,51 @@
+# Chōkai · Luyện nghe JLPT N3
+
+## Chạy trên máy cá nhân
+
+Cài Node.js 24 LTS, giải nén và bấm đúp `START-WINDOWS.cmd`. Trên macOS hoặc Linux, chạy `node server/start.mjs` trong thư mục đã giải nén rồi mở <http://localhost:8787>.
+
+- Bản này chạy bằng Node.js và SQLite. Bạn có thể học và chấm bài mà không cần đăng nhập ChatGPT.
+- Thư mục `data/` được tạo tự động và giữ tiến độ riêng cho bản tự chạy. Sao lưu thư mục khi đã dừng server, hoặc xuất bản sao từ mục **Ôn lại**.
+- Nếu muốn mang tiến độ hiện có từ trang ChatGPT Sites sang, dùng **Xuất bản sao tiến độ** bên trang hiện tại và **Nhập bản sao** trong bản tự chạy một lần.
+- Audio tích hợp đã nằm trong thư mục `dist/client/media/`. Riêng track 31–58 của Speed Master đề 2 vẫn phát trực tuyến từ SoundCloud hoặc YouTube.
+
+## Dùng chung tiến độ giữa hai máy
+
+Cả hai máy cần mở cùng một máy chủ Chōkai. Nếu mỗi máy mở một bản chạy riêng trên `localhost`, mỗi bản có cơ sở dữ liệu SQLite riêng. Mặc định, máy chủ chỉ nhận kết nối từ chính máy đang chạy.
+
+Khi tự vận hành cho nhiều máy, đặt `CHOKAI_HOST`, `CHOKAI_PASSWORD` và tùy chọn `CHOKAI_PORT` trên máy chủ. Tên người dùng là `chokai`. Dùng HTTPS khi truy cập qua mạng, bằng chứng chỉ riêng (`CHOKAI_TLS_CERT` và `CHOKAI_TLS_KEY`) hoặc proxy HTTPS. Nếu proxy và máy chủ Chōkai ở cùng máy, có thể giữ Chōkai trên loopback và đặt `CHOKAI_TRUST_PROXY=1` để nhận giao thức HTTPS do proxy cung cấp. Bản tự chạy có một hồ sơ học tập dùng chung cho chủ máy.
+
+## Mã nguồn
+
+- `dist/client/` chứa HTML, CSS, JavaScript và tài liệu học.
+- `server/start.mjs` chạy bản riêng. `server/worker.mjs` và `server/build.mjs` dùng khi triển khai bản ChatGPT Sites.
+- `drizzle/` chứa cấu trúc cơ sở dữ liệu. Bản xuất không chứa tiến độ cá nhân, mật khẩu hoặc thông tin đăng nhập.
+
+## Đưa lên Vercel và đồng bộ qua Supabase
+
+Bản Vercel dùng Supabase Auth và Postgres. Bản chạy riêng vẫn dùng SQLite, theo hướng dẫn trên.
+
+### 1. Tạo cơ sở dữ liệu và tài khoản
+
+1. Tạo một project riêng trên [Supabase](https://supabase.com/dashboard). Mở **SQL Editor → New query**, dán toàn bộ nội dung `supabase/001_learning_progress.sql` rồi bấm **Run**.
+2. Vào **Authentication → Users → Add user → Create new user**. Tạo email và mật khẩu học của bạn, bật **Auto Confirm User** nếu có và sao chép **User UID** sau khi tạo. Trang chỉ cho phép UID này đăng nhập. Dùng cùng tài khoản trên cả hai máy. Vì đây là project riêng, có thể tắt đăng ký công khai trong cấu hình Auth sau khi tạo tài khoản.
+3. Trong **Connect** hoặc **Project Settings → API Keys**, lấy **Project URL** và **Publishable key** bắt đầu bằng `sb_publishable_`. Giữ mật khẩu tài khoản trong trình quản lý mật khẩu.
+
+### 2. Kết nối GitHub và Vercel
+
+1. Mở thư mục có `vercel.json` bằng GitHub Desktop, tạo repo tại đây và chọn **Keep this code private** khi bấm **Publish repository**. Repo cần chứa cả `api/`, `dist/client/`, `server/` và `supabase/`. Giữ `data/` và các file `.env` riêng tư.
+2. Trước khi deploy repo có PDF và audio, bật **Vercel Authentication → All Deployments** ở **Deployment Protection** để cả link chính cũng yêu cầu đăng nhập. Chế độ riêng tư của GitHub chỉ áp dụng cho repo.
+3. Trong Vercel, chọn **Add New → Project → Import** repo. Chọn **Other** và giữ **Root Directory** ở gốc repo. `vercel.json` đã đặt thư mục xuất là `dist/client` và bỏ qua bước build. Nếu bạn cập nhật repo Vercel cũ, kiểm tra cấu hình cũ giữ **Root Directory** ở gốc, **Output Directory** là `dist/client` và **Build Command** trống.
+4. Trong **Environment Variables**, đặt ba biến dưới đây cho **Production**. Chỉ bật thêm **Preview** nếu muốn bản preview dùng chung tiến độ với bản chính. Nếu thêm biến sau khi deploy, hãy **Redeploy**.
+
+| Biến | Giá trị |
+| --- | --- |
+| `SUPABASE_URL` | Project URL, ví dụ `https://<project-ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key bắt đầu bằng `sb_publishable_` |
+| `CHOKAI_SUPABASE_USER_ID` | User UID của tài khoản đã tạo |
+
+### 3. Kiểm tra và chuyển tiến độ cũ
+
+- Đăng nhập trên máy A, làm thử một câu rồi đợi thanh bên báo **Đã đồng bộ**. Mở cùng URL Vercel trên máy B, đăng nhập cùng tài khoản rồi thử **Học tiếp**.
+- Để mang tiến độ từ bản ChatGPT Sites sang, dùng **Ôn lại → Xuất bản sao tiến độ** ở trang cũ và **Ôn lại → Nhập bản sao** trên trang Vercel một lần. Các buổi học tiếp theo tự đồng bộ.
+- Nếu đăng nhập được nhưng tiến độ chỉ báo lưu trên máy, kiểm tra SQL đã chạy trong đúng project Supabase và ba biến đã được áp dụng cho lần deploy hiện tại.
