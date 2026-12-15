@@ -6,7 +6,7 @@ const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const sectionsByBook = {speed:speedSections, shin:[shinIntroSection]};
 const lessonSections = Object.values(sectionsByBook).flat();
 const storageKey = 'chokai-n3-v1';
-const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}});
+const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}});
 let state = emptyState();
 let storageProblem = false;
 try {
@@ -98,6 +98,10 @@ function stats() {
 function studyDestination(path) {
   const [page,id,extra] = String(path ?? '').split('/');
   if (extra !== undefined) return null;
+  if (page === 'reading') {
+    const item = readingLocation(id);
+    return item ? {path,title:item.book.name + ' · Trang ' + item.page} : null;
+  }
   if (page === 'lesson' && lessonById.has(id)) return {path,title:lessonById.get(id).name};
   if (page === 'mock' && Object.hasOwn(speedMockData,id)) {
     const exam = speedMockData[id];
@@ -120,11 +124,13 @@ function home() {
   const resumeOther = resume && !resume.path.startsWith('lesson/');
   const progress = state.sessions[next.id];
   const buttonLabel = following ? 'Làm câu tiếp theo' : progress?.submitted ? 'Xem bài vừa học' : progress ? 'Học tiếp' : 'Bắt đầu nghe';
-  return '<section class="hero"><div><p class="meta">JLPT N3 · NGHE HIỂU</p><h1>Luyện nghe mỗi ngày</h1><p>' +
+  const readingResume = resume?.path.startsWith('reading/');
+  return '<section class="hero"><div><p class="meta">JLPT N3 · ' + (readingResume ? 'ĐỌC HIỂU' : 'NGHE HIỂU') +
+    '</p><h1>' + (readingResume ? 'Tiếp tục luyện đọc' : 'Luyện nghe mỗi ngày') + '</h1><p>' +
     (resumeOther ? safe(resume.title) : next.book + ' · ' + next.name + (progress?.position ? ' · ' + time(progress.position) : '')) +
     '</p><a class="button primary" href="#' + (resumeOther ? safe(resume.path) : 'lesson/' + next.id) + '">' +
     (resumeOther ? 'Học tiếp' : buttonLabel) +
-    '</a></div></section><div class="stats">' + stats() + '</div><section><div class="section-head"><h2>Giáo trình</h2><a href="#library">Xem danh sách</a></div><div class="cards">' +
+    '</a> <a class="button" href="#reading">Luyện đọc</a></div></section><div class="stats">' + stats() + '</div><section><div class="section-head"><h2>Giáo trình</h2><a href="#library">Xem danh sách</a></div><div class="cards">' +
     bookInventory.map(bookCard).join('') + '</div></section>' + speedMockCards();
 }
 function library() {
@@ -381,8 +387,11 @@ function saveSentence(cue) {
   });
 }
 function openWord(entry, row) {
+  openWordContext(entry,{id:lesson.id, row, line:lesson.lines[row][1], position:player.currentTime});
+}
+function openWordContext(entry,context) {
   const [surface, reading, meaning, root = surface] = entry;
-  const context = {id:lesson.id, row, line:lesson.lines[row][1], position:player.currentTime};
+  const {row} = context;
   const already = state.words.find(item => item.root === root && item.contexts.some(note => note.id === context.id && note.row === row));
   dictionary.innerHTML = '<div class="lookup-head"><span class="meta">Tra từ</span><button class="button" id="close-word">Đóng</button></div>' +
     '<h2 class="jp" id="lookup-title" lang="ja">' + safe(surface) + '</h2><p class="muted jp">' +
@@ -551,8 +560,8 @@ function reviewPage() {
           safe(item.contexts[0].line) + '</p><details><summary>Xem nghĩa và câu đã lưu</summary><p>' +
           safe([item.reading,item.meaning].filter(Boolean).join(' · ') || 'Chưa lưu nghĩa.') +
           '</p>' + item.contexts.map(note => '<div class="line"><p class="jp" lang="ja">' + safe(note.line) +
-            '</p><a class="text-link small" href="#lesson/' + note.id + '">' +
-            lessonById.get(note.id).book + ' · Mở bài</a></div>').join('') + '</details>';
+            '</p><a class="text-link small" href="#' + (note.id.startsWith('reading/') ? safe(note.id) : 'lesson/' + safe(note.id)) + '">' +
+            safe(lessonById.get(note.id)?.book ?? studyDestination(note.id)?.title ?? 'Luyện đọc') + ' · Mở bài</a></div>').join('') + '</details>';
       } else {
         const original = lessonById.get(item.id);
         const cue = cueFor(item.id,item.cue);
@@ -606,6 +615,13 @@ function validateBackup(value) {
   clean.mocks = cleanSpeedMockProgress(value.mocks);
   clean.shinSounds = cleanShinSounds(value.shinSounds);
   clean.speedWarmup = cleanSpeedWarmup(value.speedWarmup);
+  for (const [id,item] of Object.entries(value.readings ?? {})) {
+    if (!readingLocation(id) || !Array.isArray(item?.answers)) continue;
+    const count = readingAnswerKey[id]?.answers.length;
+    const length = count ?? Math.min(item.answers.length,24);
+    const answers = Array.from({length},(_,index) => [1,2,3,4].includes(item.answers[index]) ? item.answers[index] : null);
+    clean.readings[id] = {answers,submitted:Boolean(count && item.submitted && answers.every(answer => answer !== null)),completed:Boolean(item.completed)};
+  }
   const seconds = number => typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= 1200;
   const text = value => typeof value === 'string' && value.length <= 500;
   const answer = (index,id) => Number.isInteger(index) && index >= 0 && index < lessonById.get(id).options.length;
@@ -630,8 +646,14 @@ function validateBackup(value) {
   clean.marks = [...new Map(clean.marks.map(item => [item.key,item])).values()];
   clean.words = value.words.filter(item => item && item.root && [item.root,item.surface,item.reading,item.meaning].every(text) && Array.isArray(item.contexts)).map(item => ({
     root:item.root,surface:item.surface,reading:item.reading,meaning:item.meaning,done:Boolean(item.done),
-    contexts:item.contexts.filter(note => note && lessonById.has(note.id) && Number.isInteger(note.row) && lessonById.get(note.id).lines[note.row] && seconds(note.position))
-      .map(note => ({id:note.id,row:note.row,position:note.position,line:lessonById.get(note.id).lines[note.row][1]}))
+    contexts:item.contexts.flatMap(note => {
+      if (!note || !Number.isInteger(note.row) || note.row < 0 || !seconds(note.position)) return [];
+      const audioLine = lessonById.get(note.id)?.lines[note.row]?.[1];
+      const readingLine = typeof note.id === 'string' && note.id.startsWith('reading/') &&
+        readingLocation(note.id.slice(8)) && text(note.line) ? note.line : null;
+      const line = audioLine ?? readingLine;
+      return line ? [{id:note.id,row:note.row,position:note.position,line}] : [];
+    })
   })).filter(item => item.contexts.length);
   return clean;
 }
@@ -654,6 +676,7 @@ function stopActiveStudy() {
   stopSpeedMock?.();
   stopSpeedWarmup?.();
   stopShinSounds?.();
+  clearInterval(stopReadingTimer);
   closeSentence();
   if (player) {
     player.pause();
@@ -680,15 +703,18 @@ function render() {
   const shinSounds = Object.hasOwn(shinPracticeChapters,page) ? shinPracticeChapters[page] : null;
   const soundExercise = shinSounds?.exercises.find(exercise => exercise.id === id);
   const warmup = page === 'speed-warmup' ? (Object.hasOwn(speedWarmup,id) ? id : 'sounds') : null;
-  const current = lesson || mock || shinSounds || warmup ? 'library' : ['home','library','review'].includes(page) ? page : 'home';
+  const reading = page === 'reading' ? readingLocation(id) : null;
+  const current = lesson || mock || shinSounds || warmup ? 'library' : ['home','library','reading','review'].includes(page) ? page : 'home';
   document.querySelectorAll('#nav a').forEach(link => {
     if (link.dataset.page === current) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
   main.innerHTML = lesson ? lessonPage() : mock ? speedMockPage(mock) : warmup ? speedWarmupPage(warmup) :
     shinSounds ? (soundExercise ? shinSoundPage(soundExercise,shinSounds) : shinSoundsOverview(shinSounds)) :
+    current === 'reading' ? (reading ? readingPage(reading) : readingOverview()) :
     current === 'library' ? library() : current === 'review' ? reviewPage() : home();
-  if (lesson) initializeLesson(new URLSearchParams(query));
+  if (reading) initReading(reading);
+  else if (lesson) initializeLesson(new URLSearchParams(query));
   else if (mock) initializeSpeedMock(id,mock);
   else if (warmup) initializeSpeedWarmup(warmup);
   else if (shinSounds) {
@@ -736,7 +762,7 @@ async function start() {
   try {
     const {startSupabaseSession} = await import('./supabase-session.mjs?v=1');
     const onAuthRequired = await startSupabaseSession(() => progressSync?.sync());
-    const {createProgressSync} = await import('./progress-sync.mjs?v=2');
+    const {createProgressSync} = await import('./progress-sync.mjs?v=3');
     progressSync = createProgressSync({
       getState:() => state,
       onAuthRequired,

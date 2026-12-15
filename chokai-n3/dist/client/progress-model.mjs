@@ -1,4 +1,4 @@
-const maps = ['sessions','mocks','shinSounds','speedWarmup'];
+const maps = ['sessions','mocks','shinSounds','speedWarmup','readings'];
 const collections = {marks:'key',words:'root'};
 const scalars = ['last','speed','resume'];
 const safeKey = key => !['__proto__','constructor','prototype'].includes(key);

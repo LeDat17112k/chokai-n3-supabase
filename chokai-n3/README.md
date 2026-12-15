@@ -49,3 +49,12 @@ Bản Vercel dùng Supabase Auth và Postgres. Bản chạy riêng vẫn dùng S
 - Đăng nhập trên máy A, làm thử một câu rồi đợi thanh bên báo **Đã đồng bộ**. Mở cùng URL Vercel trên máy B, đăng nhập cùng tài khoản rồi thử **Học tiếp**.
 - Để mang tiến độ từ bản ChatGPT Sites sang, dùng **Ôn lại → Xuất bản sao tiến độ** ở trang cũ và **Ôn lại → Nhập bản sao** trên trang Vercel một lần. Các buổi học tiếp theo tự đồng bộ.
 - Nếu đăng nhập được nhưng tiến độ chỉ báo lưu trên máy, kiểm tra SQL đã chạy trong đúng project Supabase và ba biến đã được áp dụng cho lần deploy hiện tại.
+
+## Luyện đọc N3
+
+Mở **Luyện đọc** trong thanh điều hướng. Chọn sách, tuần hoặc dạng bài, rồi chuyển trang bằng hai nút mũi tên hoặc danh sách số trang. Các số hiển thị là số trang PDF.
+
+- Bấm từ tiếng Nhật trong phần chữ nhận dạng để tra và lưu vào **Ôn lại**. Nếu chữ khó đọc, có biểu đồ hoặc cần xem bố cục, dùng **Xem trang gốc** hoặc **Mở PDF gốc**.
+- Các bài đã đối chiếu đáp án có nút **Nộp bài**. Trang khác cho lưu lựa chọn và mở đáp án gốc để tự kiểm tra. Đồng hồ của Speed Master chạy xuyên các trang trong cùng một bài.
+- Tiến độ đọc, từ đã lưu và bài đang mở đồng bộ cùng dữ liệu luyện nghe. Bản này dùng bảng Supabase hiện có.
+- File Speed Master bắt đầu ở phần bài đọc đoạn ngắn và thiếu bài 9, 10 của phần này. Giữ số bài theo sách gốc.
