@@ -49,7 +49,7 @@ function paintLines(root,id){
  }
  for(const el of root.querySelectorAll('[data-reading-line],[data-line]')){
   const row=Number(el.dataset.readingLine??el.dataset.line);
-  if(el.closest('.sentence'))continue;
+  if(el.closest('.sentence')){helpLine(el,id,row);continue;}
   const key=id.replace('/','-')+'-'+row;
   if(el.querySelector('.pin-line'))continue;
   const pin=document.createElement('button');
@@ -75,7 +75,7 @@ function paintLines(root,id){
    }
    set(!old);notify(old?'Đã bỏ lưu dòng.':'Đã lưu vào Ôn lại → Dòng đã lưu.',()=>set(!!old));
   };
-  el.append(pin);update();
+  el.append(pin);update();helpLine(el,id,row);
  }
 }
 function lineTools(root,id){
@@ -109,7 +109,7 @@ function lineTools(root,id){
  }
  const hide=document.createElement('button');hide.className='button';hide.textContent='Che lời thoại';
  hide.onclick=()=>{hide.textContent=root.classList.toggle('cover-lines')?'Hiện lời thoại':'Che lời thoại'};
- bar.append(hide);translateCues(root,id);
+ bar.append(hide);translateCues(root,id);practiceTranscript(root,id);
 }
 const cueTranslations={
  speed:['Một người đàn ông và một phụ nữ đang nói chuyện.','Sau đây người phụ nữ sẽ làm gì?','Ơ, đây chẳng phải nhà hàng dạo gần đây hay lên tạp chí sao?','Ừ, có lẽ vậy.','Trông giống thế này đấy.','Gần ga phết nhỉ.','Này, mình vào thử nhé?','Đúng lúc cũng bắt đầu đói rồi.','Giờ này chưa đông lắm đâu.','Nhưng có vẻ đắt đấy.','Vừa nãy mình lỡ mua bao nhiêu thứ rồi.','Để lần sau nhé.','Ơ, hiếm khi có dịp mà…','Thế thì để mình mời.','Thật à?','Nếu vậy thì được.','Sau đây người phụ nữ sẽ làm gì?'],
@@ -147,11 +147,9 @@ function setupRange(){
  };
  store.onclick=()=>{
   if(restricted()||end==null)return;
-  if(state.marks.some(m=>m.id===lesson.id&&m.start===start&&m.end===end))return notify('Đã lưu đoạn này.');
-  const mark={key:crypto.randomUUID(),id:lesson.id,at:start,start,end,done:false};
-  state.marks.unshift(mark);save();renderMarks();
-  notify('Đã lưu đoạn A–B.',()=>{state.marks=state.marks.filter(m=>m.key!==mark.key);save();if(lesson)renderMarks();else render()});
+  saveRange(start,end);
  };
+ installFragments();
 }
 function rounds(){return Number(document.querySelector('#rounds')?.value??0)||Infinity}
 function speakTerm(button,word){

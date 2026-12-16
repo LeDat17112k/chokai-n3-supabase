@@ -78,7 +78,8 @@ function initReading(item) {
   const answerPanel = document.querySelector('#reading-answers');
   const completeButton = document.querySelector('#reading-complete');
   const groups = readingGroups(item);
-  let answerKey = groups[0] ?? null;
+  const requested=new URLSearchParams(location.hash.split('?')[1]).get('exercise');
+  let answerKey = groups.find(g=>g.id===requested)??groups[0]??null;
   let gradeId = answerKey?.id ?? id;
   let count = answerKey?.answers.length ?? 0;
   const empty = (key = gradeId) => ({answers:Array(key === gradeId ? count : 0).fill(null),submitted:false,completed:false});
@@ -232,8 +233,8 @@ function initReading(item) {
         [3,5,7,8,10,15,25].map(n => '<option value="' + n + '"' + (n === suggestedMinutes ? ' selected' : '') + '>' + n + ' phút</option>').join('') +
         '</select></label><strong id="reading-clock">3:00</strong><button class="button" id="reading-timer">Bắt đầu</button></div>' : '') +
       (answerKey ? '<p class="small muted">' + safe(answerKey.title) + (answerKey.end > answerKey.page ? ' · Trang PDF ' + answerKey.page + '–' + answerKey.end : '') +
-        '</p>' + (answerKey.page !== page ? '<a class="small" href="' + readingHref(book,answerKey.page) + '">Về đầu bài</a>' : '') +
-        (answerKey.end > page ? ' <a class="small" href="' + readingHref(book,answerKey.end) + '">Đến cuối bài</a>' : '') +
+        '</p>' + (answerKey.page !== page ? '<a class="small" href="' + exerciseLink(answerKey) + '">Về đầu bài</a>' : '') +
+        (answerKey.end > page ? ' <a class="small" href="' + readingHref(book,answerKey.end)+'?exercise='+answerKey.id + '">Đến cuối bài</a>' : '') +
         '' :
         '<p class="small muted">Bạn có thể lưu lựa chọn rồi tự đối chiếu đáp án gốc.</p>') +
       (grade ? '<p role="status"><strong>' + score + '/' + count + ' đúng</strong></p>' : '') +
@@ -250,7 +251,12 @@ function initReading(item) {
         (answers.length ? '<button class="button" id="reading-remove">Bỏ câu cuối</button>' : '')) +
       '<a class="button" target="_blank" rel="noopener" href="' + readingPdf(book,answerKey?.source ?? book.answers) + '">Đáp án gốc</a></div>';
     reflectChoice();
-    explanation(id,answerPanel,grade);
+    explanation(gradeId,answerPanel,grade);
+    exerciseTools(answerPanel,answerKey,record,choice=>{
+      if(!choice){showAnswers();return}
+      const next=Array.from({length:count},(_,i)=>current().answers[i]??null);
+      next[choice[0]]=choice[1];set({answers:next});return current();
+    });
     if (showTimer) wireTimer();
   }
 
@@ -314,7 +320,10 @@ function initReading(item) {
     else if (button.id === 'reading-grade') {
       if (activeReadingTimer?.id === timerId) activeReadingTimer.end = 0;
       set({submitted:true,completed:true});
-      if (id !== gradeId) set({completed:true},id);
+      if (id !== gradeId && !readingAnswerKey[id]) set({completed:true},id);
+    }
+    else if (button.id === 'retry-misses' && record.submitted) {
+      set({submitted:false,completed:false,answers:record.answers.map((n,i)=>n===answerKey.answers[i]?n:null)});
     }
     else if (button.id === 'reading-reset') set(empty());
     else return;
