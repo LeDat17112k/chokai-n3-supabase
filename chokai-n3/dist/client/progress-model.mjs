@@ -1,5 +1,5 @@
 const maps = ['sessions','mocks','shinSounds','speedWarmup','readings'];
-const collections = {marks:'key',words:'root'};
+const collections = {excerpts:'key',marks:'key',words:'root'};
 const scalars = ['last','speed','resume'];
 const safeKey = key => !['__proto__','constructor','prototype'].includes(key);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

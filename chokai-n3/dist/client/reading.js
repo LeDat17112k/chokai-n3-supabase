@@ -173,7 +173,9 @@ function initReading(item) {
       if (asText && !linesPanel.firstChild) linesPanel.innerHTML = lines.map((_,i) => lineHTML(i)).join('');
     }
     switcher.onclick = () => changeMode(linesPanel.hidden);
-    changeMode(Boolean(proof));
+    changeMode(Boolean(proof)||/[?&]row=/.test(location.hash));
+    if(lines.length)lineTools(textPanel,'reading/'+id);
+    switcher.addEventListener('click',()=>paintLines(textPanel,'reading/'+id));
     reflectChoice();
     if (proof && answerKey) note.textContent += ' Bấm số cạnh đáp án để chọn.';
     if (!proof) hits.innerHTML = rows.map(([x,y,x2,y2],i) =>
@@ -192,6 +194,7 @@ function initReading(item) {
         hit.classList.add('chosen');
         const index = Number(hit.dataset.scan);
         details.innerHTML = '<button type="button" aria-label="Đóng" class="scan-close button">×</button><small>Chọn từ để tra và lưu</small>' + lineHTML(index);
+        paintLines(details,'reading/'+id);
         details.hidden = false;
         const target = hit.getBoundingClientRect();
         const overlay = details.getBoundingClientRect();
@@ -247,6 +250,7 @@ function initReading(item) {
         (answers.length ? '<button class="button" id="reading-remove">Bỏ câu cuối</button>' : '')) +
       '<a class="button" target="_blank" rel="noopener" href="' + readingPdf(book,answerKey?.source ?? book.answers) + '">Đáp án gốc</a></div>';
     reflectChoice();
+    explanation(id,answerPanel,grade);
     if (showTimer) wireTimer();
   }
 

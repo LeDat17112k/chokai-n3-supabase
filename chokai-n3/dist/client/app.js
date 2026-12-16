@@ -6,7 +6,7 @@ const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const sectionsByBook = {speed:speedSections, shin:[shinIntroSection]};
 const lessonSections = Object.values(sectionsByBook).flat();
 const storageKey = 'chokai-n3-v1';
-const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}});
+const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], excerpts: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}});
 let state = emptyState();
 let storageProblem = false;
 try {
@@ -54,7 +54,7 @@ function save() {
   progressSync?.capture();
 }
 function pendingCount() {
-  return [...state.marks, ...state.words].filter(item => !item.done).length;
+  return [...state.excerpts,...state.marks, ...state.words].filter(item => !item.done).length;
 }
 function record(id = lesson.id) {
   return state.sessions[id] ??= {position: 0, selected: null, submitted: false};
@@ -321,6 +321,7 @@ function renderTranscript() {
     const row=Number(button.closest('[data-line]').dataset.line);
     openWordContext([button.textContent,'','',button.dataset.base||button.textContent],{id:lesson.id,row,line:lesson.lines[row][1],position:player.currentTime},button.dataset.next);
   });
+  if(record().submitted)lineTools(target,lesson.id);
   const lookup = document.querySelector('#lookup-selection');
   if (lookup) {
     lookup.onmousedown = event => event.preventDefault();
@@ -365,7 +366,13 @@ function playSentence(cue, loop = false, context = false) {
   highlightSentence(cue);
   if (audio.getAttribute('src') !== src) audio.src = src;
   else audio.currentTime = 0;
-  audio.loop = loop;
+  let remaining=loop?rounds():1;
+  audio.loop=remaining===Infinity;
+  audio.onended=()=>{
+    if(playingSentence?.cue!==cue)return;
+    if(--remaining>0){audio.currentTime=0;audio.play().catch(()=>notify('Bấm Phát để nghe tiếp.'))}
+    else document.querySelector('#sentence-status').textContent='Đã nghe xong';
+  };
   audio.playbackRate = state.speed;
   audio.onplay = () => { player?.pause(); stopClip(); };
   audio.onerror = () => notify('Không tải được đoạn audio của câu này.');
@@ -423,6 +430,10 @@ async function openWordContext(entry,context,following='') {
     (failed?'<button class="button" id="lex-retry">Thử lại</button>':'')+
     '<a class="text-link small" target="_blank" rel="noopener" href="https://mazii.net/vi-VN/search/word/javi/'+encodeURIComponent(root)+'">Tra thêm trên Mazii</a></div>'+
     '<div class="lex-footer muted"><span>'+(failed?'Từ điển chưa sẵn sàng':nhatViet.stored()?'Đã lưu từ điển trên máy':'Từ điển trong phiên này')+'</span><a target="_blank" rel="noopener" href="nhat-viet-credits.txt">Nguồn và giấy phép</a></div>';
+  const pronounce=document.createElement('button');
+  pronounce.className='button';pronounce.textContent='Nghe cách đọc';
+  dictionary.querySelector('#save-word').after(pronounce);
+  speakTerm(pronounce,reading||root);
   const retry=dictionary.querySelector('#lex-retry');
   if(retry)retry.onclick=()=>openWordContext(entry,context,following);
   dictionary.querySelector('#save-word').onclick=()=>{
@@ -440,6 +451,8 @@ function restricted() {
 function applyMode() {
   if (!player) return;
   const test = restricted();
+  const area=document.querySelector('.range-tools');
+  if(area){area.hidden=!!test;if(test)area.clearRange()}
   player.hidden = test;
   player.controls = !test;
   for (const id of ['rewind','speed']) document.querySelector('#'+id).disabled = Boolean(test);
@@ -467,7 +480,7 @@ function playMark(mark, loop) {
   }
   const cue = cueFor(mark.id,mark.cue);
   if (cue) { playSentence(cue,loop); return; }
-  clip = {start:mark.start,end:Math.max(mark.start+0.2,Math.min(player.duration || mark.end,mark.end)),loop};
+  clip = {remaining:loop?rounds():1,start:mark.start,end:Math.max(mark.start+0.2,Math.min(player.duration || mark.end,mark.end)),loop};
   player.currentTime = mark.start;
   document.querySelector('#stop-loop').hidden = false;
   document.querySelector('#clip-state').textContent = (loop ? 'Đang lặp ' : 'Đang nghe đoạn ') + time(mark.start) + '–' + time(clip.end);
@@ -493,7 +506,7 @@ function renderMarks() {
   target.innerHTML = marks.length ? marks.map(mark => {
     const cue = cueFor(mark.id,mark.cue);
     if (cue && !record().submitted) return '<article class="saved"><strong>Câu đã lưu · ' + time(cue.start) + '</strong><a class="text-link small" href="#review">Nghe trong mục Ôn lại</a></article>';
-    return '<article class="saved"><strong>' + (cue ? 'Câu đã lưu · ' : 'Mốc ') + time(mark.at) + '</strong>' +
+    return '<article class="saved"><strong>' + (cue ? 'Câu đã lưu · ' : 'Đoạn ') + time(mark.at)+(cue?'':' – '+time(mark.end)) + '</strong>' +
       (cue ? '<p class="jp small" lang="ja">' + safe(cue.text) + '</p>' : '') +
       '<div class="actions"><button class="button" data-play="' + mark.key + '">Phát đoạn</button><button class="button" data-repeat="' +
       mark.key + '">Lặp đoạn</button></div></article>';
@@ -504,6 +517,7 @@ function renderMarks() {
 }
 function initializeLesson(params) {
   player = document.querySelector('#audio');
+  setupRange();
   const activePlayer = player;
   const session = record();
   state.last = lesson.id;
@@ -528,7 +542,7 @@ function initializeLesson(params) {
   player.ontimeupdate = () => {
     if (activePlayer !== player) return;
     if (clip && activePlayer.currentTime >= clip.end - 0.13) {
-      if (clip.loop) {
+      if (clip.loop && --clip.remaining>0) {
         activePlayer.currentTime = clip.start;
         if (activePlayer.paused) startPlayback();
       } else {
@@ -536,13 +550,14 @@ function initializeLesson(params) {
         stopClip();
       }
     }
+    if(!playingSentence&&session.submitted&&lesson.cues.length)highlightSentence(lesson.cues.find(c=>activePlayer.currentTime>=c.start&&activePlayer.currentTime<c.end));
     session.position = activePlayer.currentTime;
     if (Date.now() - savedAt > 700) { savedAt = Date.now(); save(); }
   };
   player.onpause = save;
   player.onended = () => {
     if (restricted()) { session.testEnded = true; applyMode(); }
-    if (clip && clip.loop) { player.currentTime = clip.start; startPlayback(); }
+
     save();
   };
   player.onerror = () => notify('Không tải được audio của bài này.');
@@ -570,15 +585,17 @@ function initializeLesson(params) {
 }
 function reviewPage() {
   const words = reviewTab === 'words';
-  const items = words ? state.words : state.marks;
+  const excerpts=reviewTab==='excerpts';
+  const items = state[reviewTab];
   return '<header class="page-head"><h1>Ôn lại</h1><p class="muted">' + pendingCount() +
     ' mục cần ôn</p></header><div class="review-tabs"><button class="button" data-tab="marks" aria-pressed="' +
-    !words + '">Đoạn nghe hụt · ' + state.marks.length + '</button><button class="button" data-tab="words" aria-pressed="' +
-    words + '">Từ đã lưu · ' + state.words.length + '</button></div><section class="panel" id="review-items">' +
+    (!words&&!excerpts) + '">Đoạn nghe hụt · ' + state.marks.length + '</button><button class="button" data-tab="words" aria-pressed="' +
+    words + '">Từ đã lưu · ' + state.words.length + '</button><button class="button" data-tab="excerpts" aria-pressed="'+excerpts+'">Dòng đã lưu · '+state.excerpts.length+'</button></div><section class="panel" id="review-items">' +
     (items.length ? [...items].sort((a,b) => Number(a.done)-Number(b.done)).map((item,index) => {
       const key = encodeURIComponent(words ? item.root : item.key);
       let body;
-      if (words) {
+      if(excerpts)body=excerptBody(item);
+      else if (words) {
         body = '<strong class="jp" lang="ja">' + safe(item.root) + '</strong><p class="context jp" lang="ja">' +
           safe(item.contexts[0].line) + '</p><details><summary>Xem nghĩa và câu đã lưu</summary><p>' +
           safe([item.reading,item.meaning].filter(Boolean).join(' · ') || 'Chưa lưu nghĩa.') +
@@ -597,7 +614,7 @@ function reviewPage() {
       }
       return '<article class="saved">' + body + '<div class="actions"><button class="button" data-toggle="' + key + '">' +
         (item.done ? 'Cần ôn lại' : 'Đã nắm') + '</button><button class="button" data-remove="' + key + '">Bỏ lưu</button></div></article>';
-    }).join('') : '<p class="empty">' + (words ? 'Từ bạn lưu khi chữa bài sẽ xuất hiện ở đây.' : 'Đoạn bạn đánh dấu khi nghe sẽ xuất hiện ở đây.') +
+    }).join('') : '<p class="empty">' + (excerpts?'Bấm ☆ bên cạnh dòng muốn ôn.':words ? 'Từ bạn lưu khi chữa bài sẽ xuất hiện ở đây.' : 'Đoạn bạn đánh dấu khi nghe sẽ xuất hiện ở đây.') +
     '</p>') + '</section><div class="actions"><button class="button" id="export">Xuất bản sao tiến độ</button><button class="button" id="import">Nhập bản sao</button></div>';
 }
 function initializeReview() {
@@ -635,6 +652,9 @@ function initializeReview() {
 function validateBackup(value) {
   if (value?.version !== 1 || !Array.isArray(value.marks) || !Array.isArray(value.words) || !value.sessions || typeof value.sessions !== 'object') throw Error('format');
   const clean = emptyState();
+  if(Array.isArray(value.excerpts))clean.excerpts=value.excerpts.filter(x=>x&&typeof x.id==='string'&&
+    (lessonById.has(x.id)||(x.id.startsWith('reading/')&&readingLocation(x.id.slice(8))))&&
+    Number.isSafeInteger(x.row)&&x.row>=0&&x.key===x.id.replace('/','-')+'-'+x.row&&typeof x.line==='string'&&x.line.length<=10000);
   clean.mocks = cleanSpeedMockProgress(value.mocks);
   clean.shinSounds = cleanShinSounds(value.shinSounds);
   clean.speedWarmup = cleanSpeedWarmup(value.speedWarmup);
@@ -785,7 +805,7 @@ async function start() {
   try {
     const {startSupabaseSession} = await import('./supabase-session.mjs?v=1');
     const onAuthRequired = await startSupabaseSession(() => progressSync?.sync());
-    const {createProgressSync} = await import('./progress-sync.mjs?v=3');
+    const {createProgressSync} = await import('./progress-sync.mjs?v=4');
     progressSync = createProgressSync({
       getState:() => state,
       onAuthRequired,

@@ -1,0 +1,11 @@
+.pin-line{background:transparent;border:0;color:#92621c;font:20px system-ui;cursor:pointer;padding:3px 7px;border-radius:7px;vertical-align:middle}
+.pin-line:hover,.pin-line[aria-pressed=true]{background:#ffe5a1}
+.pinned{background:#fff5d8;border-radius:5px}
+.line-tools,.range-tools{margin:9px 0;gap:6px}
+.line-tools .button,.range-tools .button,.range-tools select{padding:6px 10px;font-size:.85rem;min-height:34px}
+.kana-toggle[aria-pressed=true]{background:#184b36;color:white}
+.kana-on [data-kana]{display:inline-block;vertical-align:baseline;text-align:center;line-height:1.4}
+.kana-on [data-kana]::before{display:block;content:attr(data-kana);font-size:.61em;line-height:1.25;color:#256451}
+.cover-lines [data-line],.cover-lines [lang=vi]{visibility:hidden}
+.reading-line,[data-line]{scroll-margin-block:120px}
+.reason p{margin:.5rem 0}
