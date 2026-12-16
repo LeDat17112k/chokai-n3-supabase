@@ -180,30 +180,9 @@ function actionButton(label,fn){
 function helpLine(el,id,row){
  if(el.querySelector('.help-line')||el.lang==='vi')return;
  const tokens=[...el.querySelectorAll('.reading-token,.term')];
- if(!tokens.length)return;
- const raw=el.cloneNode(true);
- raw.querySelectorAll('button:not(.reading-token,.term),.scan-excerpt').forEach(n=>n.remove());
- const text=raw.textContent.trim();
- const box=document.createElement('span');box.className='gloss-panel';box.setAttribute('aria-label','Tra cả dòng');box.hidden=true;
- const button=actionButton('Tra dòng',async()=>{
-  box.hidden=!box.hidden;button.textContent=box.hidden?'Tra dòng':'Thu gọn';
-  if(box.hidden||box.childElementCount)return;
+ if(!tokens.length&&!lineVietnamese[id.slice(8)]?.[row])return;
+ attachTranslation(el,id,row,async box=>{
   box.textContent='Đang tra từ trên máy…';
-  const translate=actionButton('Dịch trên máy',async()=>{
-   translate.disabled=true;translate.textContent='Đang chuẩn bị bản dịch…';
-   try{
-    const api=window.Translator;
-    const options={sourceLanguage:'ja',targetLanguage:'vi'};
-    if(!api||await api.availability(options)==='unavailable')throw Error();
-    const translator=await api.create(options);
-    try{output.textContent='Dịch máy · '+await translator.translate(text)}finally{translator.destroy?.()}
-    translate.remove();
-   }catch{
-    output.textContent='Chưa dùng được dịch Nhật–Việt trên trình duyệt này. Bạn vẫn có thể tra từng từ bên dưới.';
-    translate.disabled=false;translate.textContent='Thử lại';
-   }
-  });
-  const output=document.createElement('span');output.className='machine-output';
   const found=new Set(),links=[];
   try{
    for(const t of tokens){
@@ -212,7 +191,7 @@ function helpLine(el,id,row){
     const base=entry?.[3]||t.dataset.base||word;
     if(found.has(base)||/^(の|は|で|に|を|が|と|だ|て|です|ます|た|ん|も|か|し|な|ね|よ|から)$/.test(base))continue;
     found.add(base);
-    const custom=entry||readingGlossary[base];
+    const custom=entry||contextEntry(id,row,word,base);
     const hit=custom?.[2]?{reading:custom[1],meaning:custom[2]}:await nhatViet.lookup(base,t.dataset.next);
     if(!hit?.meaning)continue;
     const open=actionButton('',()=>t.click());
@@ -220,27 +199,24 @@ function helpLine(el,id,row){
     links.push(open);
    }
    box.replaceChildren();
-   if(window.Translator)box.append(translate,output);
+
    box.append(...(links.length?links:['Chưa có nghĩa phù hợp. Bấm từng từ để xem thêm.']));
   }catch{box.textContent='Chưa mở được từ điển. Đóng rồi bấm lại để thử.'}
  });
- button.classList.add('help-line');el.append(button,box);
+
 }
 function practiceTranscript(root,id){
  const match=/^speed-(speech|response)-(\d+)$/.exec(id);
  if(!match)return;
- const vi=(match[1]==='speech'?speechVI:responseVI)[+match[2]-1].split('|');
+
  root.querySelectorAll('[data-line]').forEach((el,i)=>{
   const bar=document.createElement('div');bar.className='actions phrase-controls';
   const range=quickRanges[id][i];
   const segment={id,start:range[0]/100,end:range[1]/100};
-  const p=document.createElement('p');p.lang='vi';p.hidden=true;p.textContent=vi[i];
+
   bar.append(actionButton('Nghe',()=>playMark(segment,false)),actionButton('Lặp',()=>playMark(segment,true)));
-  if(vi[i]){
-   const b=actionButton('Dịch',()=>{p.hidden=!p.hidden;b.textContent=p.hidden?'Dịch':'Ẩn dịch'});bar.append(b);
-  }
   bar.append(actionButton('Lưu âm thanh',()=>saveRange(segment.start,segment.end)));
-  el.after(bar,p);
+  el.after(bar);
  });
 }
 function saveRange(start,end){

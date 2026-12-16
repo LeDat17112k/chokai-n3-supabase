@@ -208,7 +208,7 @@ function initReading(item) {
       const row = Number(token.closest('[data-reading-line]').dataset.readingLine);
       const word = token.textContent;
       const base=token.dataset.base || word;
-      const entry = [word,...(readingGlossary[base]?.slice(1,3) ?? ['','']),base];
+      const entry = [word,...(contextEntry('reading/'+id,row,word,base)?.slice(1,3) ?? ['','']),base];
       openWordContext(entry,{id:'reading/' + id,row,line:lines[row].slice(0,500),position:0},token.dataset.next);
     };
   }).catch(() => { note.textContent = 'Chưa tải được lớp tra từ. Bạn vẫn có thể đọc bản in.'; });

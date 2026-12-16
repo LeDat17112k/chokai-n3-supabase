@@ -91,6 +91,7 @@ function lineTools(root,id){
  refresh();
  root.prepend(bar);
  paintLines(root,id);
+ if(root.querySelector('.source-ja[data-vi]'))parallelButton(bar,root);
  const target=new URLSearchParams(location.hash.split('?')[1]).get('row');
  if(target!==null && /^\d+$/.test(target)){
   const el=root.querySelector('[data-reading-line="'+target+'"],[data-line="'+target+'"]');
@@ -109,23 +110,13 @@ function lineTools(root,id){
  }
  const hide=document.createElement('button');hide.className='button';hide.textContent='Che lời thoại';
  hide.onclick=()=>{hide.textContent=root.classList.toggle('cover-lines')?'Hiện lời thoại':'Che lời thoại'};
- bar.append(hide);translateCues(root,id);practiceTranscript(root,id);
+ bar.append(hide);practiceTranscript(root,id);
 }
 const cueTranslations={
  speed:['Một người đàn ông và một phụ nữ đang nói chuyện.','Sau đây người phụ nữ sẽ làm gì?','Ơ, đây chẳng phải nhà hàng dạo gần đây hay lên tạp chí sao?','Ừ, có lẽ vậy.','Trông giống thế này đấy.','Gần ga phết nhỉ.','Này, mình vào thử nhé?','Đúng lúc cũng bắt đầu đói rồi.','Giờ này chưa đông lắm đâu.','Nhưng có vẻ đắt đấy.','Vừa nãy mình lỡ mua bao nhiêu thứ rồi.','Để lần sau nhé.','Ơ, hiếm khi có dịp mà…','Thế thì để mình mời.','Thật à?','Nếu vậy thì được.','Sau đây người phụ nữ sẽ làm gì?'],
  shin:['Trong lớp tiếng Nhật, cô giáo đang nói về việc chuẩn bị thuyết trình.','Nam sinh phải làm gì trước tiên?','Như cô đã nói tuần trước, giờ học ngày kia các em sẽ thuyết trình nên hãy chuẩn bị trước nhé.','Em dùng máy tính khi thuyết trình được không ạ?','Em muốn cho mọi người xem ảnh.','Được, nhưng em Lee vẫn chưa xong bản thảo phải không?','Chỉ có ảnh thì chưa thành bài thuyết trình đâu.','Làm ngay rồi đưa cô xem nhé.','Vâng ạ.','Em chỉ cần viết lại phần tổng kết thôi phải không ạ?','Ừ, chỗ đó hơi khó hiểu nên cần sửa thêm một chút.','Các việc khác đợi xong bản thảo rồi chuẩn bị cũng được.','Ngày mai sẽ tập thuyết trình theo nhóm, nên các em nhớ kiểm tra trước cách đọc chữ Hán nhé.','Nam sinh phải làm gì trước tiên?'],
  sou:['Bạn chưa rõ cách viết báo cáo.','Bạn sẽ nói thế nào?','Xin lỗi, tôi có thể nhờ anh/chị viết báo cáo giúp được không?','Xin lỗi, anh/chị có thể chỉ cho tôi nên viết báo cáo như thế nào không?','Xin lỗi, xin hãy nói cho tôi cách nộp báo cáo.']
 };
-function translateCues(root,id){
- const translations=cueTranslations[id];
- if(!translations)return;
- root.querySelectorAll('.sentence').forEach((el,i)=>{
-  const b=document.createElement('button'),p=document.createElement('p');
-  b.className='button';b.textContent='Dịch';p.hidden=true;p.lang='vi';p.textContent=translations[i];
-  b.onclick=()=>{p.hidden=!p.hidden;b.textContent=p.hidden?'Dịch':'Ẩn dịch'};
-  el.querySelector('.sentence-actions').append(b);el.append(p);
- });
-}
 function setupRange(){
  const area=document.createElement('div');
  area.className='actions range-tools';area.innerHTML='<button class="button" id="range-a">Đặt A</button><button class="button" id="range-b" disabled>Đặt B</button><select aria-label="Số lượt nghe" id="rounds"><option value="3">3 lần</option><option value="5">5 lần</option><option value="0">Liên tục</option><option value="1">1 lần</option></select><button class="button" id="range-save" disabled>Lưu A–B</button><button class="button" id="range-reset" hidden>Đặt lại</button>';
