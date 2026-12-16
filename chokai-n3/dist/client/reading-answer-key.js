@@ -16,9 +16,18 @@ const souReadingKeys = [
   ['44','12','34','13','13','43','43423'],
   ['32','14','41','22','14','41','13441']
 ];
+// The scan omits the warm-up for week 2, day 1. Preserve existing storage IDs.
+function souStart(w,d) {
+  return 12 + 16*w + 2*d - (w && !(w===1 && d===0) ? 1 : 0);
+}
+const souWarmups = new Set();
 souReadingKeys.forEach((week,w) => week.forEach((answers,d) => {
-  const page = 12 + w * 16 + d * 2;
-  addReadingAnswer('sou',page,'Tuần ' + (w + 1) + ' · Ngày ' + (d + 1),answers,109 + w,page + (d === 6 ? 2 : 1));
+  const start = souStart(w,d);
+  const legacy = 12 + 16*w + 2*d;
+  const warm = d < 6 && !(w===1 && d===0);
+  if (warm) souWarmups.add(start);
+  addReadingAnswer('sou',legacy,'Tuần ' + (w + 1) + ' · Ngày ' + (d + 1),answers,109+w,d === 6 ? start+2 : start+Number(warm));
+  readingAnswerKey['sou-'+legacy].page = start+Number(warm);
 }));
 
 const speedReadingGroups = [
@@ -57,7 +66,7 @@ shinPracticeAnswers.forEach(([key,source],index) => {
     number <= 20 ? 54 + (number - 14) * 2 :
     number <= 28 ? 74 + (number - 21) * 2 :
     number <= 32 ? 94 + (number - 29) : 98 + (number - 33) * 2;
-  addReadingAnswer('shin',page,'Bài ' + number,key,source,page + (number >= 29 && number <= 32 ? 0 : 1));
+  addReadingAnswer('shin',page,'Bài ' + number,key,source,page + (number <= 20 || (number >= 29 && number <= 32) ? 0 : 1));
 });
 
 [
@@ -66,14 +75,12 @@ shinPracticeAnswers.forEach(([key,source],index) => {
 ].forEach(([page,end,number,key,source],index) =>
   addReadingAnswer('shin',page,'Đề thi thử · Bài ' + (index + 1),key,source,end,number));
 
+function readingGroups(item) {
+  return Object.values(readingAnswerKey).filter(group => group.id.startsWith(item.book.id + '-') &&
+    group.page <= item.page && group.end >= item.page);
+}
 function readingAnswerLocation(item) {
-  const direct = readingAnswerKey[item.id];
-  if (direct) return direct;
-  for (let previous = item.page - 1; previous >= Math.max(1,item.page - 3); previous--) {
-    const group = readingAnswerKey[item.book.id + '-' + previous];
-    if (group?.end >= item.page) return group;
-  }
-  return null;
+  return readingGroups(item)[0] ?? null;
 }
 const readingGlossary = {
   制限:['制限','せいげん','sự hạn chế'],

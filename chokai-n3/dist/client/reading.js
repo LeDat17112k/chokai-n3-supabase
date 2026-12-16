@@ -17,13 +17,13 @@ function readingOverview() {
     readingBooks.map(book => {
       const done = Object.entries(state.readings).filter(([id,item]) => id.startsWith(book.id + '-') && item.completed).length;
       const last = state.resume.startsWith('reading/' + book.id + '-') ? readingLocation(state.resume.split('/')[1]) : null;
-      const first = book.weeks ? 12 : book.sections[0][0];
+      const first = book.weeks ? 12 : book.id === "shin" ? 22 : 1;
     const unfinished = Array.from({length:book.answers - first},(_,index) => first + index)
       .find(page => !state.readings[book.id + '-' + page]?.completed);
     const page = last?.page ?? unfinished ?? first;
       const sections = book.weeks ? book.weeks.map((title,index) =>
         '<details><summary>Tuần ' + (index + 1) + ' · ' + safe(title) + '</summary><div class="reading-days">' +
-        Array.from({length:7},(_,day) => '<a class="button" href="' + readingHref(book,12 + index * 16 + day * 2) + '">Ngày ' + (day + 1) + '</a>').join('') +
+        Array.from({length:7},(_,day) => '<a class="button" href="' + readingHref(book,souStart(index,day)) + '">Ngày ' + (day + 1) + '</a>').join('') +
         '</div></details>').join('') : book.sections.map(([start,title]) =>
           '<a href="' + readingHref(book,start) + '">' + safe(title) + '</a>').join('');
       return '<article class="book"><p class="meta">' + book.pages + ' trang PDF · ' + done + ' trang đã hoàn thành</p>' +
@@ -46,11 +46,11 @@ function readingPage(item) {
     '</select></label><a class="button" target="_blank" rel="noopener" href="' + readingPdf(book,page) +
     '">Mở PDF gốc</a><button class="button" id="reading-source" aria-pressed="false">Xem trang gốc</button>' +
     '<button class="button" id="reading-complete"></button></div><div class="reading-layout">' +
-    '<section class="panel reading-content" aria-label="Nội dung trang"><div id="reading-text"><p role="status">Đang tải chữ nhận dạng…</p></div><div id="reading-original" hidden></div></section>' +
+    '<section class="panel reading-content" aria-label="Nội dung trang"><div id="reading-text"><div class="actions"><button class="button scan-switch" hidden></button><button class="button scan-zoom">Phóng to</button></div><p class="small muted scan-note" role="status">Đang tải lớp tra từ…</p><div class="scan-scroll"><div class="scan-sheet"><img class="scan-page" alt="Trang sách gốc"><div class="scan-hits"></div></div></div><div class="scan-details" hidden></div><div class="reading-lines" lang="ja" hidden></div></div><div id="reading-original" hidden></div></section>' +
     '<aside class="panel reading-work" aria-label="Làm bài"><div id="reading-answers"></div></aside></div>';
 }
 function getReadingText(book) {
-  if (!readingText.has(book.id)) readingText.set(book.id,fetch('reading/' + book.id + '-text.json').then(response => {
+  if (!readingText.has(book.id)) readingText.set(book.id,fetch('reading/' + book.id + '-text.json?v=3').then(response => {
     if (!response.ok) throw Error('reading-text');
     return response.json();
   }).catch(error => { readingText.delete(book.id); throw error; }));
@@ -68,11 +68,10 @@ function initReading(item) {
   const sourceButton = document.querySelector('#reading-source');
   const answerPanel = document.querySelector('#reading-answers');
   const completeButton = document.querySelector('#reading-complete');
-  const answerKey = readingAnswerLocation(item);
-  const gradeId = answerKey?.id ?? id;
-  const count = answerKey?.answers.length ?? 0;
-  const continued = Object.values(readingAnswerKey).find(group => group.id.startsWith(book.id + '-') &&
-    group.id !== gradeId && group.page < page && group.end >= page);
+  const groups = readingGroups(item);
+  let answerKey = groups[0] ?? null;
+  let gradeId = answerKey?.id ?? id;
+  let count = answerKey?.answers.length ?? 0;
   const empty = (key = gradeId) => ({answers:Array(key === gradeId ? count : 0).fill(null),submitted:false,completed:false});
   const current = (key = gradeId) => state.readings[key] ?? empty(key);
   const set = (patch,key = gradeId) => {
@@ -86,7 +85,7 @@ function initReading(item) {
     original.hidden = !show;
     textPanel.hidden = show;
     sourceButton.setAttribute('aria-pressed',String(show));
-    sourceButton.textContent = show ? 'Xem chữ nhận dạng' : 'Xem trang gốc';
+    sourceButton.textContent = show ? 'Trở về bài đọc' : 'Xem trang gốc';
   };
   completeButton.onclick = () => {
     set({completed:!current(id).completed},id);
@@ -96,15 +95,101 @@ function initReading(item) {
     completeButton.textContent = current(id).completed ? 'Đã hoàn thành ✓' : 'Đánh dấu đã đọc';
     completeButton.setAttribute('aria-pressed',String(current(id).completed));
   }
-  const help = '<p class="muted small">Bấm một từ tiếng Nhật để tra và lưu vào Ôn lại. Dùng trang gốc để đối chiếu chữ nhận dạng, hình và bảng.</p>';
-  getReadingText(book).then(text => {
+  const img = textPanel.querySelector('.scan-page');
+  const hits = textPanel.querySelector('.scan-hits');
+  const details = textPanel.querySelector('.scan-details');
+  const linesPanel = textPanel.querySelector('.reading-lines');
+  const scan = textPanel.querySelector('.scan-scroll');
+  const note = textPanel.querySelector('.scan-note');
+  const zoom = textPanel.querySelector('.scan-zoom');
+  img.onerror = () => {
+    scan.hidden = true;
+    note.textContent = 'Ảnh chưa tải được. Mở PDF gốc để xem trang này.';
+  };
+  img.src = 'reading/pages/' + id + '.webp';
+  zoom.onclick = () => {
+    const enlarged = scan.classList.toggle('enlarged');
+    zoom.textContent = enlarged ? 'Thu nhỏ' : 'Phóng to';
+  };
+  function reflectChoice() {
+    textPanel.querySelectorAll('[data-inline-answer]').forEach(button => {
+      const [i,value] = button.dataset.inlineAnswer.split(':').map(Number);
+      const record = current();
+      button.setAttribute('aria-pressed',String(record.answers[i] === value));
+      button.disabled = Boolean(record.submitted);
+      button.classList.toggle('reading-correct',Boolean(record.submitted && answerKey?.answers[i] === value));
+      button.classList.toggle('reading-wrong',Boolean(record.submitted && record.answers[i] === value && answerKey?.answers[i] !== value));
+    });
+  }
+  getReadingText(book).then(data => {
     if (!textPanel.isConnected) return;
-    const lines = (text[page - 1] ?? '').split('\n').filter(line => line.trim());
-    textPanel.innerHTML = help + (lines.length
-      ? '<div class="reading-lines" lang="ja">' + lines.map((line,index) =>
-          '<p class="reading-line" data-reading-line="' + index + '">' + readingTokenLine(line) + '</p>').join('') + '</div>'
-      : '<p class="muted">Trang này không có chữ nhận dạng. Bấm Xem trang gốc.</p>');
+    const {rows,proof} = data[page - 1];
+    const lines = proof || rows.map(row => row[5]);
+    let question = -1;
+    const lineHTML = i => {
+      let text = lines[i];
+      let prefix = '';
+      let cls = '';
+      if (proof && answerKey && /^問(?:い|[0-9]+)　/.test(text)) { question++; cls = ' question-title'; }
+      if (proof && question >= 0 && question < count && /^[1-4]　/.test(text)) {
+        const code = question + ':' + text[0];
+        prefix = '<button type="button" class="button inline-choice" data-inline-answer="' + code +
+          '" aria-label="Câu ' + (question+1) + ' chọn ' + text[0] + '">' + text[0] + '</button>';
+        text = text.slice(2);
+        cls = ' inline-answer';
+      }
+      if (!proof) {
+        const [x,y,right,bottom] = rows[i];
+        const w = right-x, h = bottom-y;
+        const ref = '<div class="scan-excerpt" aria-hidden="true" style="width:' + w + '%;aspect-ratio:' + w + ' / ' + h +
+          ';background-image:url(reading/pages/' + id + '.webp);background-size:' + 10000/w + '% ' + 10000/h +
+          '%;background-position:' + 100*x/Math.max(.01,100-w) + '% ' + 100*y/Math.max(.01,100-h) + '%"></div>';
+        prefix = ref;
+      }
+      return '<div class="reading-line' + cls + '" data-reading-line="' + i + '">' + prefix + readingTokenLine(text) + '</div>';
+    };
+    const switcher = textPanel.querySelector('.scan-switch');
+    function changeMode(asText) {
+      scan.hidden = asText;
+      hits.querySelector('.chosen')?.classList.remove('chosen');
+      zoom.hidden = asText;
+      linesPanel.hidden = !asText;
+      details.hidden = true;
+      switcher.hidden = !lines.length;
+      switcher.textContent = asText ? 'Xem bản in' : proof ? 'Đọc bản chữ' : 'Xem chữ nhận dạng';
+      note.textContent = asText ? (proof ? 'Đã đối chiếu phần bài đọc và câu hỏi. Bấm từ để tra hoặc lưu.' :
+        'Chữ nhận dạng tự động có thể sai hoặc thiếu. Xem bản in để kiểm tra số câu, bảng và hình.') :
+        proof ? 'Bấm Đọc bản chữ để tra từ trong bài.' : rows.length ?
+        'Bấm vào dòng trên trang để tra từ. Chữ gợi ý được nhận dạng tự động.' : 'Trang này chưa có dòng chữ đủ rõ để tra.';
+      if (asText && !linesPanel.firstChild) linesPanel.innerHTML = lines.map((_,i) => lineHTML(i)).join('');
+    }
+    switcher.onclick = () => changeMode(linesPanel.hidden);
+    changeMode(Boolean(proof));
+    reflectChoice();
+    if (proof && answerKey) note.textContent += ' Bấm số cạnh đáp án để chọn.';
+    if (!proof) hits.innerHTML = rows.map(([x,y,x2,y2],i) =>
+      '<button type="button" class="scan-hit" data-scan="' + i + '" aria-label="Tra dòng ' + (i+1) +
+      '" style="left:' + x + '%;top:' + y + '%;width:' + (x2-x) + '%;height:' + (y2-y) + '%"></button>').join('');
     textPanel.onclick = event => {
+      const option = event.target.closest('[data-inline-answer]');
+      if (option) {
+        answerPanel.querySelector('[data-reading-option="' + option.dataset.inlineAnswer + '"]')?.click();
+        option.focus({preventScroll:true});
+        return;
+      }
+      const hit = event.target.closest('.scan-hit');
+      if (hit) {
+        hits.querySelector('.chosen')?.classList.remove('chosen');
+        hit.classList.add('chosen');
+        const index = Number(hit.dataset.scan);
+        details.innerHTML = '<button type="button" aria-label="Đóng" class="scan-close button">×</button><small>Chọn từ để tra và lưu</small>' + lineHTML(index);
+        details.hidden = false;
+        const target = hit.getBoundingClientRect();
+        const overlay = details.getBoundingClientRect();
+        if (overlay.top < target.bottom && overlay.bottom > target.top) hit.scrollIntoView({block:'center'});
+        details.querySelector('button').onclick = () => { details.hidden = true; hit.classList.remove('chosen'); };
+        return;
+      }
       const token = event.target.closest('.reading-token');
       if (!token) return;
       const row = Number(token.closest('[data-reading-line]').dataset.readingLine);
@@ -112,26 +197,31 @@ function initReading(item) {
       const entry = readingGlossary[word] ?? [word,'',''];
       openWordContext(entry,{id:'reading/' + id,row,line:lines[row].slice(0,500),position:0});
     };
-  }).catch(() => {
-    if (textPanel.isConnected) textPanel.innerHTML = '<p class="muted">Chưa tải được chữ nhận dạng. Hãy dùng trang PDF gốc.</p>';
-  });
-
-  const showTimer = book.id === 'speed' && page < 108;
-  const timerId = gradeId;
-  const suggestedMinutes = answerKey?.minutes ?? 3;
+  }).catch(() => { note.textContent = 'Chưa tải được lớp tra từ. Bạn vẫn có thể đọc bản in.'; });
+  const showTimer = book.id === 'speed' && !!answerKey;
+  let timerId = gradeId;
+  let suggestedMinutes = answerKey?.minutes ?? 3;
   function showAnswers() {
+    if (book.id === 'sou' && souWarmups.has(page)) {
+      answerPanel.innerHTML = '<h2>Khởi động</h2><p>Phần れんしゅう có đáp án ở cuối trang sau. Bài chấm điểm bắt đầu ở trang ' + (page+1) + '.</p><a class="button primary" href="' + readingHref(book,page+1) + '">Làm bài →</a>';
+      if (page === 12) {
+        answerPanel.innerHTML += '<fieldset class="reading-choice"><legend>Chọn tất cả câu đúng</legend><div class="actions">' + [1,2,3,4,5].map(n => '<button class="button" data-warm="' + n + '" aria-pressed="false">' + n + '</button>').join('') + '</div><button class="button" id="warm-grade">Kiểm tra</button><p role="status"></p></fieldset>';
+      }
+      return;
+    }
     const record = current();
-    const answers = record.answers;
+    const answers = answerKey ? Array.from({length:count},(_,i) => record.answers[i] ?? null) : record.answers;
     const grade = record.submitted && answerKey;
     const score = grade ? answers.filter((answer,index) => answer === answerKey.answers[index]).length : null;
     answerPanel.innerHTML = '<h2>Làm bài</h2>' +
+      (groups.length > 1 ? '<p>Trang này có hai bài. Chọn phần đang đọc.</p>' + groups.map((g,i) => '<button class="button" data-group="' + i + '" aria-pressed="' + (answerKey === g) + '">' + (i ? 'Dưới' : 'Trên') + ' · ' + safe(g.title) + '</button>').join('') : '') +
       (showTimer ? '<div class="reading-timer"><label>Thời lượng <select id="reading-minutes">' +
         [3,5,7,8,10,15,25].map(n => '<option value="' + n + '"' + (n === suggestedMinutes ? ' selected' : '') + '>' + n + ' phút</option>').join('') +
         '</select></label><strong id="reading-clock">3:00</strong><button class="button" id="reading-timer">Bắt đầu</button></div>' : '') +
       (answerKey ? '<p class="small muted">' + safe(answerKey.title) + (answerKey.end > answerKey.page ? ' · Trang PDF ' + answerKey.page + '–' + answerKey.end : '') +
         '</p>' + (answerKey.page !== page ? '<a class="small" href="' + readingHref(book,answerKey.page) + '">Về đầu bài</a>' : '') +
         (answerKey.end > page ? ' <a class="small" href="' + readingHref(book,answerKey.end) + '">Đến cuối bài</a>' : '') +
-        (continued ? ' <a class="small" href="' + readingHref(book,continued.page) + '">' + safe(continued.title) + '</a>' : '') :
+        '' :
         '<p class="small muted">Bạn có thể lưu lựa chọn rồi tự đối chiếu đáp án gốc.</p>') +
       (grade ? '<p role="status"><strong>' + score + '/' + count + ' đúng</strong></p>' : '') +
       answers.map((answer,index) => '<fieldset class="reading-choice"><legend>' +
@@ -146,6 +236,7 @@ function initReading(item) {
         '<button class="button" id="reading-add"' + (answers.length >= 24 ? ' disabled' : '') + '>Thêm câu</button>' +
         (answers.length ? '<button class="button" id="reading-remove">Bỏ câu cuối</button>' : '')) +
       '<a class="button" target="_blank" rel="noopener" href="' + readingPdf(book,answerKey?.source ?? book.answers) + '">Đáp án gốc</a></div>';
+    reflectChoice();
     if (showTimer) wireTimer();
   }
 
@@ -181,9 +272,27 @@ function initReading(item) {
     const button = event.target.closest('button');
     if (!button || button.id === 'reading-timer') return;
     const record = current();
+    if (button.dataset.group !== undefined) {
+      answerKey = groups[Number(button.dataset.group)];
+      gradeId = timerId = answerKey.id;
+      count = answerKey.answers.length;
+      suggestedMinutes = answerKey.minutes ?? 3;
+      showAnswers();
+      return;
+    }
+    if (button.dataset.warm) {
+      button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed') !== 'true'));
+      answerPanel.querySelector('[role=status]').textContent = '';
+      return;
+    }
+    if (button.id === 'warm-grade') {
+      const picked = Array.from(answerPanel.querySelectorAll('[data-warm][aria-pressed=true]'),b => b.dataset.warm).join('');
+      answerPanel.querySelector('[role=status]').textContent = picked === '14' ? 'Đúng! 1 và 4.' : 'Đáp án đúng là 1 và 4.';
+      return;
+    }
     if (button.dataset.readingOption) {
       const [index,value] = button.dataset.readingOption.split(':').map(Number);
-      const answers = [...record.answers];
+      const answers = answerKey ? Array.from({length:count},(_,i) => record.answers[i] ?? null) : [...record.answers];
       answers[index] = value;
       set({answers});
     } else if (button.id === 'reading-add') set({answers:[...record.answers,null]});
@@ -191,6 +300,7 @@ function initReading(item) {
     else if (button.id === 'reading-grade') {
       if (activeReadingTimer?.id === timerId) activeReadingTimer.end = 0;
       set({submitted:true,completed:true});
+      if (id !== gradeId) set({completed:true},id);
     }
     else if (button.id === 'reading-reset') set(empty());
     else return;

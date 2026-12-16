@@ -13,8 +13,8 @@ const readingBooks = [
   {id:'sou', name:'Nihongo Sō-Matome', japanese:'日本語総まとめ N3 読解', pages:114, answers:109,
     weeks:['Thông báo và hướng dẫn','Văn bản thường gặp','Thư và tin nhắn','Báo chí','Nhật ký và tiểu thuyết','Bài nêu ý kiến và bài giải thích'],
     sections:[[11,'Tuần 1 · Thông báo và hướng dẫn'], [27,'Tuần 2 · Văn bản thường gặp'],
-      [43,'Tuần 3 · Thư và tin nhắn'], [59,'Tuần 4 · Báo chí'], [75,'Tuần 5 · Nhật ký và tiểu thuyết'],
-      [91,'Tuần 6 · Bài nêu ý kiến và bài giải thích'], [109,'Đáp án và giải thích']]}
+      [42,'Tuần 3 · Thư và tin nhắn'], [58,'Tuần 4 · Báo chí'], [74,'Tuần 5 · Nhật ký và tiểu thuyết'],
+      [90,'Tuần 6 · Bài nêu ý kiến và bài giải thích'], [109,'Đáp án và giải thích']]}
 ];
 
 const readingBookById = new Map(readingBooks.map(book => [book.id,book]));
