@@ -57,9 +57,18 @@ function getReadingText(book) {
   return readingText.get(book.id);
 }
 function readingTokenLine(line) {
-  return Array.from(readingSegmenter.segment(line),({segment,isWordLike}) =>
-    isWordLike && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(segment) ?
-      '<button class="reading-token" type="button">' + safe(segment) + '</button>' : safe(segment)).join('');
+  const show = (word,index,root='') => /[ぁ-ゖァ-ヺ一-鿿々]/u.test(word)
+    ? '<button type="button" class="reading-token" data-base="'+safe(root)+'" data-next="'+safe(line.slice(index+word.length,index+word.length+6))+'">'+safe(word)+'</button>' : safe(word);
+  if (typeof lexLines !== 'undefined' && Object.hasOwn(lexLines,line)) {
+    let start=0;
+    return lexLines[line].map(code=>{
+      const size=code%1024;
+      const result=show(line.slice(start,start+size),start,lexRoots[code>>10]);
+      start+=size;
+      return result;
+    }).join('');
+  }
+  return Array.from(readingSegmenter.segment(line),({segment,index})=>show(segment,index)).join('');
 }
 function initReading(item) {
   const {book,page,id} = item;
@@ -194,8 +203,9 @@ function initReading(item) {
       if (!token) return;
       const row = Number(token.closest('[data-reading-line]').dataset.readingLine);
       const word = token.textContent;
-      const entry = readingGlossary[word] ?? [word,'',''];
-      openWordContext(entry,{id:'reading/' + id,row,line:lines[row].slice(0,500),position:0});
+      const base=token.dataset.base || word;
+      const entry = [word,...(readingGlossary[base]?.slice(1,3) ?? ['','']),base];
+      openWordContext(entry,{id:'reading/' + id,row,line:lines[row].slice(0,500),position:0},token.dataset.next);
     };
   }).catch(() => { note.textContent = 'Chưa tải được lớp tra từ. Bạn vẫn có thể đọc bản in.'; });
   const showTimer = book.id === 'speed' && !!answerKey;

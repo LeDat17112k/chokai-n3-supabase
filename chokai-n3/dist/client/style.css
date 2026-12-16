@@ -371,3 +371,10 @@ main:has(.sentence-player:not([hidden])){padding-bottom:190px}
 .scan-excerpt {background-repeat:no-repeat;margin:6px 0 2px}
 .reading-lines .reading-line:has(.scan-excerpt) {border-top:1px solid var(--line);padding:9px 0;font-weight:400}
 .scan-details .scan-excerpt {min-width:0;max-width:100%}
+#dictionary .lex-definition{white-space:pre-line;font-size:1.07rem;line-height:1.55}
+#dictionary .lex-type{display:inline-block;font-size:.82rem;background:#e6f2e5;color:#165939;border-radius:5px;padding:2px 7px}
+#dictionary .lex-footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:.79rem;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#dictionary .lex-footer a{color:var(--green)}
+#dictionary .lex-more{margin-bottom:12px}
+#dictionary .lex-more summary{cursor:pointer;color:var(--green)}
+#transcript .reading-token{user-select:text}

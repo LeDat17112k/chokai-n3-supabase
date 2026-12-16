@@ -207,14 +207,16 @@ function lessonPage() {
 }
 function tokens(line, row) {
   const terms = [...lesson.words].sort((a,b) => b[0].length - a[0].length);
-  let rendered = '';
+  let rendered = '', plain = '';
   for (let index = 0; index < line.length;) {
     const term = terms.find(([surface]) => line.startsWith(surface,index));
-    if (!term) { rendered += safe(line[index++]); continue; }
+    if (!term) { plain += line[index++]; continue; }
+    rendered += readingTokenLine(plain);
+    plain = '';
     rendered += '<button class="term" data-row="' + row + '" data-word="' + lesson.words.indexOf(term) + '" lang="ja">' + safe(term[0]) + '</button>';
     index += term[0].length;
   }
-  return rendered;
+  return rendered + readingTokenLine(plain);
 }
 function renderQuiz() {
   const session = record();
@@ -285,7 +287,7 @@ function renderTranscript() {
   const aligned = lesson.cues.length > 0;
   target.innerHTML = '<h3 tabindex="-1">Lời thoại</h3>' +
     (!record().submitted ? '<p class="muted small">Mở sau khi nộp bài.</p>' :
-      (aligned ? '<p class="muted small">Nghe từng câu, lưu để ôn hoặc bấm từ gạch chân để tra.</p>' +
+      (aligned ? '<p class="muted small">Nghe từng câu, lưu để ôn hoặc bấm từ tiếng Nhật để tra.</p>' +
       '<div class="sentence-player" hidden><div class="side-title"><strong id="sentence-status" role="status"></strong>' +
       '<button class="button" id="close-sentence">Đóng</button></div><audio id="sentence-audio" controls preload="none" aria-label="Audio câu đang chọn"></audio></div>' +
       '<div class="transcript">' +
@@ -295,7 +297,7 @@ function renderTranscript() {
         '<button class="button" data-loop-sentence="' + cue.id + '" aria-label="Lặp câu">Lặp</button>' +
         '<button class="button" data-context="' + cue.id + '" aria-label="Nghe kèm câu lân cận">Kèm ngữ cảnh</button>' +
         '<button class="button" data-save-sentence="' + cue.id + '" aria-label="Lưu câu">Lưu</button></div></div>').join('') :
-      '<p class="muted small">Bấm từ gạch chân để tra. Khi cần nghe lại một đoạn của track, dùng nút Đánh dấu. Bài này đang chờ rà mốc từng câu.</p>' +
+      '<p class="muted small">Bấm từ tiếng Nhật để tra. Khi cần nghe lại một đoạn của track, dùng nút Đánh dấu. Bài này đang chờ rà mốc từng câu.</p>' +
       '<div class="transcript">' + lesson.lines.map(([speaker,text,language = 'ja'],row) =>
         '<div class="line"><div class="speaker">' + speaker + '</div><div class="jp" lang="' + language + '" data-line="' +
         row + '">' + tokens(text,row) + '</div></div>').join('')) +
@@ -314,6 +316,11 @@ function renderTranscript() {
     refreshSavedSentences();
   }
   target.querySelectorAll('[data-word]').forEach(button => button.onclick = () => openWord(lesson.words[button.dataset.word], Number(button.dataset.row)));
+  target.querySelectorAll('.reading-token').forEach(button=>button.onclick=()=>{
+    if (!getSelection().isCollapsed) return;
+    const row=Number(button.closest('[data-line]').dataset.line);
+    openWordContext([button.textContent,'','',button.dataset.base||button.textContent],{id:lesson.id,row,line:lesson.lines[row][1],position:player.currentTime},button.dataset.next);
+  });
   const lookup = document.querySelector('#lookup-selection');
   if (lookup) {
     lookup.onmousedown = event => event.preventDefault();
@@ -389,27 +396,43 @@ function saveSentence(cue) {
 function openWord(entry, row) {
   openWordContext(entry,{id:lesson.id, row, line:lesson.lines[row][1], position:player.currentTime});
 }
-function openWordContext(entry,context) {
-  const [surface, reading, meaning, root = surface] = entry;
+async function openWordContext(entry,context,following='') {
+  const [surface,hint,gloss,base=surface] = entry;
   const {row} = context;
-  const already = state.words.find(item => item.root === root && item.contexts.some(note => note.id === context.id && note.row === row));
-  dictionary.innerHTML = '<div class="lookup-head"><span class="meta">Tra từ</span><button class="button" id="close-word">Đóng</button></div>' +
-    '<h2 class="jp" id="lookup-title" lang="ja">' + safe(surface) + '</h2><p class="muted jp">' +
-    safe([reading, root !== surface ? root : ''].filter(Boolean).join(' · ')) + '</p><p>' +
-    (meaning ? safe(meaning) : 'Cụm này nằm ngoài bảng từ của bài. Bạn có thể tra thêm và lưu lại trong ngữ cảnh.') +
-    '</p><p class="jp line" lang="ja">' + safe(context.line) + '</p><div class="actions">' +
-    '<button class="button primary" id="save-word"' + (already ? ' disabled>Đã lưu câu này' : '>Lưu từ') +
-    '</button><a class="text-link small" target="_blank" rel="noopener" href="https://mazii.net/vi-VN/search/word/javi/' +
-    encodeURIComponent(root) + '">Tra thêm trên Mazii</a></div>';
-  dictionary.querySelector('#close-word').onclick = () => dictionary.close();
-  dictionary.querySelector('#save-word').onclick = () => {
-    let item = state.words.find(item => item.root === root);
-    if (!item) { item = {root,surface,reading,meaning,contexts:[],done:false}; state.words.unshift(item); }
-    if (!item.meaning && meaning) Object.assign(item,{surface,reading,meaning});
-    item.contexts.push(context); item.done = false;
-    save(); dictionary.close(); notify('Đã lưu từ và câu gốc.');
+  const ticket=Symbol();
+  openWordContext.ticket=ticket;
+  dictionary.innerHTML='<div class="lookup-head"><span class="meta">Nhật – Việt</span><button class="button" id="close-word">Đóng</button></div>' +
+    '<h2 class="jp" id="lookup-title" lang="ja">'+safe(surface)+'</h2><div id="lex-result" aria-live="polite"><p>'+safe(gloss||'Đang mở từ điển…')+'</p></div>';
+  dictionary.querySelector('#close-word').onclick=()=>dictionary.close();
+  if(!dictionary.open)dictionary.showModal();
+  let hit,failed=false;
+  try { hit=await nhatViet.lookup(base,base===surface?following:''); if(!hit && base!==surface)hit=await nhatViet.lookup(surface); } catch {failed=true;}
+  if(ticket!==openWordContext.ticket || !dictionary.open)return;
+  const root=gloss ? base : hit?.root || base;
+  const reading=hint || hit?.reading || '';
+  const meaning=gloss || hit?.meaning || '';
+  const already=state.words.find(item=>item.root===root && item.contexts.some(note=>note.id===context.id && note.row===row));
+  const extra=gloss && hit?.meaning && gloss!==hit.meaning;
+  dictionary.querySelector('#lex-result').innerHTML =
+    '<p class="muted jp">'+safe([root!==surface?'Dạng gốc '+root:'',reading].filter(Boolean).join(' · '))+'</p>'+
+    (hit?.pos?'<p class="lex-type">'+safe(hit.pos)+'</p>':'')+
+    '<p class="lex-definition">'+safe(meaning || (failed?'Chưa tải được từ điển trên máy này.':'Chưa tìm thấy mục từ phù hợp.'))+'</p>'+
+    (extra?'<details class="lex-more"><summary>Nghĩa trong từ điển</summary><p class="lex-definition">'+safe(hit.meaning)+'</p></details>':'')+
+    '<p class="jp line" lang="ja">'+safe(context.line)+'</p><div class="actions">'+
+    '<button class="button primary" id="save-word"'+(already && (already.meaning||!meaning)?' disabled>Đã lưu câu này':already?'>Cập nhật nghĩa':'>Lưu từ')+'</button>'+
+    (failed?'<button class="button" id="lex-retry">Thử lại</button>':'')+
+    '<a class="text-link small" target="_blank" rel="noopener" href="https://mazii.net/vi-VN/search/word/javi/'+encodeURIComponent(root)+'">Tra thêm trên Mazii</a></div>'+
+    '<div class="lex-footer muted"><span>'+(failed?'Từ điển chưa sẵn sàng':nhatViet.stored()?'Đã lưu từ điển trên máy':'Từ điển trong phiên này')+'</span><a target="_blank" rel="noopener" href="nhat-viet-credits.txt">Nguồn và giấy phép</a></div>';
+  const retry=dictionary.querySelector('#lex-retry');
+  if(retry)retry.onclick=()=>openWordContext(entry,context,following);
+  dictionary.querySelector('#save-word').onclick=()=>{
+    let item=state.words.find(item=>item.root===root);
+    if(!item){item={root,surface,reading,meaning,contexts:[],done:false};state.words.unshift(item);}
+    if(!item.meaning && meaning)Object.assign(item,{surface,reading,meaning});
+    if(!already)item.contexts.push(context);
+    item.done=false;
+    save();dictionary.close();notify('Đã lưu từ và câu gốc.');
   };
-  dictionary.showModal();
 }
 function restricted() {
   return lesson && record().mode === 'test' && !record().submitted;
