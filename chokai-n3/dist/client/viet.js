@@ -221,7 +221,7 @@ function updateSelectedVI(){
  selectionButton.hidden=true;
  if(!sel.rangeCount||sel.isCollapsed||document.querySelector('dialog[open]'))return;
  const range=sel.getRangeAt(0),endpoints=[range.startContainer,range.endContainer].map(n=>n.nodeType===1?n:n.parentElement);
- const root=endpoints[0]?.closest('#reading-text,#transcript');
+ const root=endpoints[0]?.closest('#reading-text,#reading-guide,#transcript');
  if(!root||!root.contains(endpoints[1])||root.classList.contains('cover-lines'))return;
  const parts=[];
  for(const jp of root.querySelectorAll('.source-ja')){
@@ -262,7 +262,7 @@ function showSelectedVI(){
  const complete=parts.every(p=>{
   if(!p.group)return normalize(p.text)===normalize(p.whole);
   const [a,b]=p.group.split('-').map(Number);
-  return normalize(p.text)===normalize(p.whole)&&parts.filter(x=>x.group===p.group).length===b-a+1;
+  return normalize(p.text)===normalize(p.whole)&&parts.filter(x=>x.group===p.group).length===(Number(p.jp.dataset.size)||b-a+1);
  });
  const page=location.hash.match(/^#reading\/([a-z]+-\d+)/)?.[1];
  const phrase=normalize(text).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
@@ -273,7 +273,7 @@ function showSelectedVI(){
  else if(parts.some(p=>p.vi)){
   title.textContent='Nghĩa theo ngữ cảnh';
   const hint=document.createElement('small');
-  hint.textContent='Bản dịch của cả câu hoặc cụm dòng chứa phần đã chọn.';
+  hint.textContent='Bản dịch của đoạn hoặc câu hỏi chứa phần đã chọn.';
   if(parts.some(p=>!p.vi))hint.textContent+=' Một số dòng chưa có bản dịch.';
   out.before(hint);
   out.textContent=contextText;

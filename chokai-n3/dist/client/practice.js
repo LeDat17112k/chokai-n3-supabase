@@ -76,6 +76,7 @@ function exerciseIndex(){
  books.forEach((box,i)=>{
   const book=readingBooks[i],items=exerciseList.filter(g=>g.id.startsWith(book.id+'-'));
   const reviewed=items.filter(g=>{
+   if(globalThis.N3Guides?.[g.id])return true;
    for(let n=g.page;n<=g.end;n++){
     if(!lineVietnamese[book.id+'-'+n])return false;
    }
@@ -89,7 +90,7 @@ function exerciseIndex(){
   const panel=document.createElement('div');panel.className='course-index';
   panel.innerHTML='<p>'+done.length+'/'+items.length+' bài đã nộp'+(total?' · '+score+'/'+total+' câu đúng':'')+'</p><progress max="'+items.length+'" value="'+done.length+'"></progress><div class="actions">'+
    (next?'<a class="button" href="'+exerciseLink(next)+'">Tiếp tục làm bài</a>':'')+
-   '<button class="button">Danh sách bài</button><button class="button" data-reviewed>Bài đã soát · '+reviewed.length+'</button><button class="button" '+(!wrong.length?'disabled':'')+'>Ôn bài sai · '+wrong.length+'</button></div><div class="course-links" hidden></div>';
+   '<button class="button">Danh sách bài</button><button class="button" data-reviewed>Có bản dịch · '+reviewed.length+'</button><button class="button" '+(!wrong.length?'disabled':'')+'>Ôn bài sai · '+wrong.length+'</button></div><div class="course-links" hidden></div>';
   const list=panel.lastChild;
   panel.querySelectorAll('button').forEach((b,index)=>b.onclick=()=>{
    const hide=!list.hidden&&list.dataset.type===String(index);
@@ -115,7 +116,7 @@ function exerciseTools(panel,g,record,select){
  guide.innerHTML='<summary>Gợi ý tiếng Việt</summary><p>'+safe(readingGuides[i])+'</p>';
  panel.querySelector('fieldset').before(guide);
  const clips=questionImages.get(g.id);
- if(!clips)return;
+ if(!clips||globalThis.N3Guides?.[g.id])return;
  const strip=document.createElement('div');strip.className='actions';
  strip.innerHTML='<button class="button open-questions">Xem câu hỏi và chọn</button>';
  guide.before(strip);
@@ -185,6 +186,7 @@ function actionButton(label,fn){
  const b=document.createElement('button');b.type='button';b.className='button';b.textContent=label;b.onclick=fn;return b;
 }
 function helpLine(el,id,row){
+ if(el.closest(".guide-ocr"))return;
  if(el.querySelector('.help-line')||el.lang==='vi')return;
  const tokens=[...el.querySelectorAll('.reading-token,.term')];
  if(!tokens.length&&!lineVietnamese[id.slice(8)]?.[row]&&!bilingual.lookup(id,row,el.firstChild?.textContent))return;

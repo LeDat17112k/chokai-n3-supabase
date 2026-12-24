@@ -13,7 +13,7 @@ const bilingual = (() => {
   rowIndex.set(page,rows);
  }
  function lookup(id,row,ja){
-  if(id.startsWith('reading/'))return rowIndex.get(id.slice(8))?.[row];
+  if(id.startsWith('reading/'))return guideEntries.get(id.slice(8))?.[row]??rowIndex.get(id.slice(8))?.[row];
   const line=data.dialog?.[id]?.[row];
   return line?{vi:line}:speech(ja);
  }
@@ -23,7 +23,7 @@ const bilingual = (() => {
   if(Array.isArray(item))return {vi:item[0],mode:item[1]};
  }
  function label(e){
-  const kind=e.mode===1?'Bản nháp máy · có thể sai nghĩa':e.mode===2?'Nghĩa từ điển':'';
+  const kind=e.mode===1?'Bản nháp máy · có thể sai nghĩa':e.mode===2?'Nghĩa từ điển':e.mode===3?'Nghĩa cả đoạn':'';
   const range=e.last>e.first?'Dòng '+(e.first+1)+'–'+(e.last+1):'';
   return [range,kind].filter(Boolean).join(' · ');
  }

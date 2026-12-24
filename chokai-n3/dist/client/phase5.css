@@ -27,3 +27,38 @@
 .selected-translation small {display:block;font-size:.87rem;line-height:1.5;color:#526556}
 .selected-translation .button {font-size:.92rem;min-height:38px;margin:2px}
 .cover-lines .selected-translation {display:none}
+
+/* A fixed scan viewport keeps tables, vertical text and diagrams in the book's order. */
+#reading-guide,.guide-block,.guide-scroll,.guide-ocr{min-width:0;overflow-wrap:anywhere}
+.guide-head,.guide-label,.guide-end{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}
+.guide-head{padding-bottom:12px}
+.guide-head strong{font-size:1.12rem}
+.guide-head .button[aria-pressed=true],.guide-bar .button[aria-expanded=true]{background:var(--green);color:white;border-color:var(--green)}
+.guide-block{padding:15px 0;border-top:1px solid var(--line);scroll-margin:95px 0}
+.guide-label{color:var(--green);margin-bottom:.35rem}
+.guide-label small{color:var(--muted)}
+.guide-scroll{overflow:auto;max-width:100%;overscroll-behavior-x:contain}
+.guide-scan{position:relative;overflow:hidden;isolation:isolate;width:100%;max-width:900px;margin:auto;background:white}
+.guide-scan img{position:absolute;max-width:none;max-height:none;margin:0;filter:brightness(.82) contrast(1.65);pointer-events:none}
+.guide-large .guide-scan{width:max(760px,150%);max-width:none}
+.guide-bar{margin-top:.55rem;gap:.4rem}
+.guide-bar .button,.guide-head .button{font-size:.9rem;min-height:40px;padding:5px 12px}
+.guide-bar .guide-pin{margin-left:auto;color:#885611}
+.guide-pin[aria-pressed=true]{background:#fff2d0;border-color:#dfbd76}
+.guide-meaning,.guide-ocr{padding:.8rem .95rem;margin-top:.75rem;border-radius:10px;line-height:1.7}
+.guide-meaning{white-space:pre-line;background:#edf6ee;color:#134835}
+.guide-ocr{background:var(--paper)}
+.guide-ocr .reading-line{white-space:normal;line-break:auto}
+.guide-options.reading-choice{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;border:0;margin-bottom:0}
+.guide-options.reading-choice .button{min-height:43px}
+.guide-options:has(.guide-vi:not([hidden])){grid-template-columns:1fr}
+.guide-options:has(.guide-vi:not([hidden])) .button{justify-content:flex-start;padding:.65rem .8rem;text-align:left;font-weight:450;align-items:baseline;gap:.75rem;font-size:1rem}
+.guide-options strong{min-width:1rem}
+.guide-end{padding:14px 0 0;border-top:1px solid var(--line);font-weight:600}
+#reading-answers{scroll-margin-top:80px}
+@media(max-width:480px){
+ .guide-bar .button,.guide-head .button{padding:6px 9px}
+ .guide-head .actions{gap:.45rem}
+ .guide-meaning,.guide-ocr{padding:.65rem .7rem}
+ .guide-options.reading-choice{gap:.35rem}
+}

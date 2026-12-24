@@ -664,7 +664,7 @@ function validateBackup(value) {
     if (!readingLocation(id) || !Array.isArray(item?.answers)) continue;
     const count = readingAnswerKey[id]?.answers.length;
     const length = count ?? Math.min(item.answers.length,24);
-    const answers = Array.from({length},(_,index) => [1,2,3,4].includes(item.answers[index]) ? item.answers[index] : null);
+    const answers = Array.from({length},(_,index) => (id==='sou-70'?[1,2]:[1,2,3,4]).includes(item.answers[index]) ? item.answers[index] : null);
     clean.readings[id] = {answers,submitted:Boolean(count && item.submitted && answers.every(answer => answer !== null)),completed:Boolean(item.completed)};
   }
   const seconds = number => typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= 1200;
