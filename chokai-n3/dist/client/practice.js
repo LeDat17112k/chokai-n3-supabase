@@ -75,6 +75,12 @@ function exerciseIndex(){
  const books=document.querySelectorAll('.reading-books .book');
  books.forEach((box,i)=>{
   const book=readingBooks[i],items=exerciseList.filter(g=>g.id.startsWith(book.id+'-'));
+  const reviewed=items.filter(g=>{
+   for(let n=g.page;n<=g.end;n++){
+    if(!lineVietnamese[book.id+'-'+n])return false;
+   }
+   return true;
+  });
   const done=items.filter(g=>['pass','miss'].includes(resultFor(g)));
   const wrong=items.filter(g=>resultFor(g)==='miss');
   const score=done.reduce((n,g)=>n+g.answers.filter((x,i)=>state.readings[g.id].answers[i]===x).length,0);
@@ -83,13 +89,14 @@ function exerciseIndex(){
   const panel=document.createElement('div');panel.className='course-index';
   panel.innerHTML='<p>'+done.length+'/'+items.length+' bài đã nộp'+(total?' · '+score+'/'+total+' câu đúng':'')+'</p><progress max="'+items.length+'" value="'+done.length+'"></progress><div class="actions">'+
    (next?'<a class="button" href="'+exerciseLink(next)+'">Tiếp tục làm bài</a>':'')+
-   '<button class="button">Danh sách bài</button><button class="button" '+(!wrong.length?'disabled':'')+'>Ôn bài sai · '+wrong.length+'</button></div><div class="course-links" hidden></div>';
+   '<button class="button">Danh sách bài</button><button class="button" data-reviewed>Bài đã soát · '+reviewed.length+'</button><button class="button" '+(!wrong.length?'disabled':'')+'>Ôn bài sai · '+wrong.length+'</button></div><div class="course-links" hidden></div>';
   const list=panel.lastChild;
   panel.querySelectorAll('button').forEach((b,index)=>b.onclick=()=>{
    const hide=!list.hidden&&list.dataset.type===String(index);
    list.hidden=hide;list.dataset.type=index;
    panel.querySelectorAll('button').forEach(k=>k.setAttribute('aria-pressed',String(k===b&&!hide)));
-   list.innerHTML=(index?wrong:items).map(g=>'<a href="'+exerciseLink(g)+'"><span>'+safe(g.title)+' · tr. '+g.page+'</span><small>'+({new:'Chưa làm',doing:'Đang làm',pass:'Đúng hết',miss:'Cần ôn'})[resultFor(g)]+'</small></a>').join('');
+   const visible=[items,reviewed,wrong][index];
+   list.innerHTML=visible.map(g=>'<a href="'+exerciseLink(g)+'"><span>'+safe(g.title)+' · tr. '+g.page+'</span><small>'+({new:'Chưa làm',doing:'Đang làm',pass:'Đúng hết',miss:'Cần ôn'})[resultFor(g)]+'</small></a>').join('');
   });
   box.querySelector('.reading-chapters').before(panel);
  });

@@ -38,9 +38,13 @@ function focusExcerpt(el){
  el.scrollIntoView({block:'center'});
  el.animate([{background:'#ffdc86'},{background:'#ffdc86'},{background:'transparent'}],3000);
 }
+function visibleRow(id,row){
+ return row+1-(id.startsWith('reading/') && reviewedPages[id.slice(8)] && row>=reviewedStart ? reviewedStart : 0);
+}
 function excerptBody(item){
  const path=item.id.startsWith('reading/')?item.id:'lesson/'+item.id;
- return '<strong>'+safe(studyDestination(path)?.title||path)+' · Dòng '+(item.row+1)+'</strong><p lang="ja" class="jp">'+safe(item.line)+'</p><a class="text-link" href="#'+safe(path)+'?row='+item.row+'">Mở đúng dòng</a>';
+ const meaning=item.id.startsWith('reading/')?lineVietnamese[item.id.slice(8)]?.[item.row]:null;
+ return '<strong>'+safe(studyDestination(path)?.title||path)+' · Dòng '+visibleRow(item.id,item.row)+'</strong><p lang="ja" class="jp">'+safe(item.line)+'</p>'+(meaning?'<details class="vi-review"><summary>Xem nghĩa</summary><p>'+safe(meaning)+'</p></details>':'')+'<a class="text-link" href="#'+safe(path)+'?row='+item.row+'">Mở đúng dòng</a>';
 }
 function paintLines(root,id){
  for(const token of root.querySelectorAll('.term,.reading-token')){
@@ -60,7 +64,7 @@ function paintLines(root,id){
     b.textContent=active?'★':'☆';
     b.setAttribute('aria-pressed',String(active));
     b.title=active?'Bỏ lưu dòng':'Lưu dòng để ôn';
-    b.setAttribute('aria-label',b.title+' '+(row+1));
+    b.setAttribute('aria-label',b.title+' '+visibleRow(id,row));
     b.parentElement.classList.toggle('pinned',active);
    }
   };

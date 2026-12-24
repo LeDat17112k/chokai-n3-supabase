@@ -78,6 +78,7 @@ function initReading(item) {
   const answerPanel = document.querySelector('#reading-answers');
   const completeButton = document.querySelector('#reading-complete');
   const groups = readingGroups(item);
+  const warm = book.id === 'sou' && warmReviews[page];
   const requested=new URLSearchParams(location.hash.split('?')[1]).get('exercise');
   let answerKey = groups.find(g=>g.id===requested)??groups[0]??null;
   let gradeId = answerKey?.id ?? id;
@@ -133,14 +134,39 @@ function initReading(item) {
   }
   getReadingText(book).then(data => {
     if (!textPanel.isConnected) return;
-    const {rows,proof} = data[page - 1];
+    const {rows,proof:originalProof} = data[page - 1];
+    const reviewed = reviewedPages[id];
+    const target = new URLSearchParams(location.hash.split('?')[1]).get('row');
+    // An old deep link must still open its actual OCR row, even after the
+    // clean text has merged, reordered or removed lines from that scan.
+    const legacy = reviewed && target !== null && /^\d+$/.test(target) && +target < rows.length;
+    const clean = reviewed && !legacy;
+    const firstRow = clean ? reviewedStart : 0;
+    const proof = clean ? reviewed.map(pair => pair[0]) : originalProof;
     const lines = proof || rows.map(row => row[5]);
+    if (legacy) {
+      const link = document.createElement('a');
+      link.className = 'button';
+      link.href = readingHref(book,page);
+      link.textContent = 'Đọc bản đã soát';
+      note.before(link);
+    }
     let question = -1;
     const lineHTML = i => {
       let text = lines[i];
       let prefix = '';
       let cls = '';
-      if (proof && answerKey && /^問(?:い|[0-9]+)　/.test(text)) { question++; cls = ' question-title'; }
+      if (proof && warm && /^[1-5]　/.test(text)) {
+        prefix = '<button type="button" class="button inline-choice" aria-pressed="false" data-multi="' + text[0] +
+          '" aria-label="Chọn nhận định ' + text[0] + '">' + text[0] + '</button>';
+        text = text.slice(2);
+        cls = ' inline-answer';
+      }
+      const heading = proof && answerKey && /^問(い|[0-9]+)　/.exec(text);
+      if (heading) {
+        question = clean && heading[1] !== 'い' ? Number(heading[1])-1 : question+1;
+        cls = ' question-title';
+      }
       if (proof && question >= 0 && question < count && /^[1-4]　/.test(text)) {
         const code = question + ':' + text[0];
         prefix = '<button type="button" class="button inline-choice" data-inline-answer="' + code +
@@ -156,7 +182,7 @@ function initReading(item) {
           '%;background-position:' + 100*x/Math.max(.01,100-w) + '% ' + 100*y/Math.max(.01,100-h) + '%"></div>';
         prefix = ref;
       }
-      return '<div class="reading-line' + cls + '" data-reading-line="' + i + '">' + prefix + readingTokenLine(text) + '</div>';
+      return '<div class="reading-line' + cls + '" data-reading-line="' + (firstRow+i) + '">' + prefix + readingTokenLine(text) + '</div>';
     };
     const switcher = textPanel.querySelector('.scan-switch');
     function changeMode(asText) {
@@ -171,6 +197,15 @@ function initReading(item) {
         'Chữ nhận dạng tự động có thể sai hoặc thiếu. Xem bản in để kiểm tra số câu, bảng và hình.') :
         proof ? 'Bấm Đọc bản chữ để tra từ trong bài.' : rows.length ?
         'Bấm vào dòng trên trang để tra từ. Chữ gợi ý được nhận dạng tự động.' : 'Trang này chưa có dòng chữ đủ rõ để tra.';
+      if (asText && proof) {
+        if (warm) note.textContent = 'Khởi động · Chọn tất cả nhận định đúng rồi bấm Kiểm tra.';
+        else if (answerKey && id !== 'sou-25') note.textContent += ' Bấm số cạnh đáp án để chọn.';
+        if (id === 'speed-24') note.textContent = 'Quy định nuôi thú cưng. Mở trang 25 để xem cả bài và ba câu hỏi.';
+        if (id === 'speed-25') note.textContent = 'Thông báo ở trang 24 được đặt ngay trên ba câu hỏi. Bấm số cạnh đáp án để chọn.';
+        if (id === 'sou-24') note.textContent = 'Thông tin khách sạn ở trang 25 được đặt ngay trên hai câu hỏi. Phiếu đặt phòng chỉ ghi các mục cần so sánh.';
+        if (id === 'sou-25') note.textContent = 'Thông tin cho câu 1 và 2 ở trang 24.';
+      }
+      if (asText && legacy) note.textContent = 'Đang xem dòng nhận dạng đã lưu trước khi soát bài.';
       if (asText && !linesPanel.firstChild) linesPanel.innerHTML = lines.map((_,i) => lineHTML(i)).join('');
     }
     switcher.onclick = () => changeMode(linesPanel.hidden);
@@ -178,11 +213,25 @@ function initReading(item) {
     if(lines.length)lineTools(textPanel,'reading/'+id);
     switcher.addEventListener('click',()=>paintLines(textPanel,'reading/'+id));
     reflectChoice();
-    if (proof && answerKey) note.textContent += ' Bấm số cạnh đáp án để chọn.';
+    if (warm && proof) {
+      const tools = document.createElement('div');
+      tools.className = 'actions warm-actions';
+      const check = actionButton('Kiểm tra',()=>answerPanel.querySelector('#warm-grade').click());
+      const result = document.createElement('p');
+      result.className = 'warm-result';result.setAttribute('role','status');result.lang='vi';
+      tools.append(check,actionButton('Làm lại',clearWarm),result);
+      linesPanel.append(tools);
+      syncWarm();
+    }
     if (!proof) hits.innerHTML = rows.map(([x,y,x2,y2],i) =>
       '<button type="button" class="scan-hit" data-scan="' + i + '" aria-label="Tra dòng ' + (i+1) +
       '" style="left:' + x + '%;top:' + y + '%;width:' + (x2-x) + '%;height:' + (y2-y) + '%"></button>').join('');
     textPanel.onclick = event => {
+      const multi = event.target.closest('[data-multi]');
+      if (multi) {
+        answerPanel.querySelector('[data-warm="'+multi.dataset.multi+'"]').click();
+        return;
+      }
       const option = event.target.closest('[data-inline-answer]');
       if (option) {
         answerPanel.querySelector('[data-reading-option="' + option.dataset.inlineAnswer + '"]')?.click();
@@ -209,17 +258,39 @@ function initReading(item) {
       const word = token.textContent;
       const base=token.dataset.base || word;
       const entry = [word,...(contextEntry('reading/'+id,row,word,base)?.slice(1,3) ?? ['','']),base];
-      openWordContext(entry,{id:'reading/' + id,row,line:lines[row].slice(0,500),position:0},token.dataset.next);
+      openWordContext(entry,{id:'reading/' + id,row,line:lines[row-firstRow].slice(0,500),position:0},token.dataset.next);
     };
   }).catch(() => { note.textContent = 'Chưa tải được lớp tra từ. Bạn vẫn có thể đọc bản in.'; });
   const showTimer = book.id === 'speed' && !!answerKey;
   let timerId = gradeId;
   let suggestedMinutes = answerKey?.minutes ?? 3;
+  function syncWarm(graded=false) {
+    const picked = [];
+    for (const b of answerPanel.querySelectorAll('[data-warm]')) {
+      const n = b.dataset.warm, on = b.getAttribute('aria-pressed') === 'true';
+      if (on) picked.push(n);
+      const inline = linesPanel.querySelector('[data-multi="'+n+'"]');
+      inline?.setAttribute('aria-pressed', String(on));
+      for (const el of [b,inline]) {
+        el?.classList.toggle('reading-correct',graded && warm[0].includes(n));
+        el?.classList.toggle('reading-wrong',graded && on && !warm[0].includes(n));
+      }
+    }
+    const message = graded ? (picked.join('') === warm[0] ? 'Đúng! ' : 'Đáp án đúng là ') +
+      [...warm[0]].join(', ') + '. ' + warm[1] : '';
+    for (const el of [answerPanel.querySelector('[role=status]'),linesPanel.querySelector('.warm-result')]) {
+      if (el) el.textContent = message;
+    }
+  }
+  function clearWarm() {
+    for (const b of answerPanel.querySelectorAll('[data-warm]')) b.setAttribute('aria-pressed','false');
+    syncWarm();
+  }
   function showAnswers() {
     if (book.id === 'sou' && souWarmups.has(page)) {
       answerPanel.innerHTML = '<h2>Khởi động</h2><p>Phần れんしゅう có đáp án ở cuối trang sau. Bài chấm điểm bắt đầu ở trang ' + (page+1) + '.</p><a class="button primary" href="' + readingHref(book,page+1) + '">Làm bài →</a>';
-      if (page === 12) {
-        answerPanel.innerHTML += '<fieldset class="reading-choice"><legend>Chọn tất cả câu đúng</legend><div class="actions">' + [1,2,3,4,5].map(n => '<button class="button" data-warm="' + n + '" aria-pressed="false">' + n + '</button>').join('') + '</div><button class="button" id="warm-grade">Kiểm tra</button><p role="status"></p></fieldset>';
+      if (warm) {
+        answerPanel.innerHTML += '<fieldset class="reading-choice"><legend>Chọn tất cả câu đúng</legend><div class="actions">' + [1,2,3,4,5].map(n => '<button class="button" data-warm="' + n + '" aria-pressed="false">' + n + '</button>').join('') + '</div><button class="button" id="warm-grade">Kiểm tra</button> <button class="button" id="warm-reset">Làm lại</button><p role="status"></p></fieldset>';
       }
       return;
     }
@@ -302,14 +373,11 @@ function initReading(item) {
     }
     if (button.dataset.warm) {
       button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed') !== 'true'));
-      answerPanel.querySelector('[role=status]').textContent = '';
+      syncWarm();
       return;
     }
-    if (button.id === 'warm-grade') {
-      const picked = Array.from(answerPanel.querySelectorAll('[data-warm][aria-pressed=true]'),b => b.dataset.warm).join('');
-      answerPanel.querySelector('[role=status]').textContent = picked === '14' ? 'Đúng! 1 và 4.' : 'Đáp án đúng là 1 và 4.';
-      return;
-    }
+    if (button.id === 'warm-grade') { syncWarm(true); return; }
+    if (button.id === 'warm-reset') { clearWarm(); return; }
     if (button.dataset.readingOption) {
       const [index,value] = button.dataset.readingOption.split(':').map(Number);
       const answers = answerKey ? Array.from({length:count},(_,i) => record.answers[i] ?? null) : [...record.answers];

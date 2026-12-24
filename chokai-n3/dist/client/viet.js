@@ -88,10 +88,50 @@ const shortLines=[
 ['Bài 20','Mùa đông lạnh giá đã qua, tiết trời dễ chịu đã đến. Nếu bạn ít vận động hoặc muốn có thêm tiền tiêu vặt, bạn có muốn thử làm thêm ở đây không? Ai quan tâm xin gọi trước đến số 0550-676-9876.','Công việc là giao báo sáng.','Lương 1.200 yên mỗi giờ.','Nghỉ một ngày mỗi tuần, có thể thỏa thuận ngày nghỉ.','Có thể làm ít nhất hai giờ trong khoảng từ 2 giờ 30 đến 5 giờ 30 sáng.','Từ 18 tuổi và có bằng lái xe máy. Nếu chưa có bằng, hãy liên hệ trao đổi.','時給 là tiền lương cho một giờ làm việc.','資格 là sự công nhận của cơ quan có thẩm quyền về năng lực cần có để làm một công việc.','Ai dưới đây có thể làm công việc này?','Học sinh cấp hai muốn giao báo để kiếm tiền tiêu vặt.','Người đang làm thêm ở trạm xăng đến 4 giờ sáng và muốn làm thêm việc này.','Nam thanh niên 18 tuổi đang tìm việc và chưa có bằng lái xe máy.','Nữ thanh niên 19 tuổi có bằng xe máy và muốn làm ba ngày mỗi tuần.']
 ];
 shortLines.forEach((lines,i)=>lineVietnamese['speed-'+(i+1)]=lines);
+for(const [page,pairs] of Object.entries(reviewedPages)){
+ const vi=lineVietnamese[page]??=[];
+ pairs.forEach(([,meaning],i)=>{vi[reviewedStart+i]=meaning});
+}
 const phraseVI=new Map(Object.entries({
  '場面':'hoàn cảnh, tình huống','場面などによって':'tùy vào hoàn cảnh và các yếu tố khác','場面などによって変えている':'thay đổi cách diễn đạt tùy hoàn cảnh','文体':'văn phong, lối diễn đạt','さまざまな文体':'nhiều văn phong khác nhau','さまざまな文体があり':'có nhiều văn phong khác nhau','日本語にはさまざまな文体があり':'Tiếng Nhật có nhiều văn phong khác nhau','変えている':'thay đổi, điều chỉnh','この文章の内容と合っているものはどれか':'Nhận định nào phù hợp với nội dung bài đọc?','書き言葉':'văn viết','話し言葉':'văn nói'
 }));
 Object.assign(readingGlossary,{'場面':['場面','ばめん','hoàn cảnh, tình huống'],'文体':['文体','ぶんたい','văn phong, lối diễn đạt']});
+// Context-specific expressions for partial selections in the reviewed passages.
+const readingPhrases={
+ 'shin-24':{'質疑応答':'phần hỏi đáp','ごみの分別':'phân loại rác','徒歩で行く':'đi bộ đến đó'},
+ 'shin-26':{'必ずしもそうとは言えない':'không thể khẳng định lúc nào cũng vậy','少ない資源のおかげで':'chính nhờ khan hiếm tài nguyên','利益を得る':'thu lợi nhuận'},
+ 'shin-28':{'余裕を持って来るように':'Hãy đi sớm để còn dư thời gian.','目に浮かぶ':'hiện ra trong tâm trí','怒られないで済む':'thoát được một trận mắng','損をしたような':'có cảm giác như mình bị thiệt'},
+ 'shin-30':{'大きくなるにつれて':'càng lớn lên thì càng…','かわいくてしかたがない':'đáng yêu không chịu được','家族の一員':'một thành viên trong gia đình'},
+ 'shin-32':{'席を譲る':'nhường ghế','声をかける':'bắt chuyện','答えてあげてほしい':'mong người được nhường ghế đáp lại'},
+ 'shin-34':{'常用漢字':'chữ Hán thường dụng','減らすべきだ':'nên giảm bớt'},
+ 'shin-36':{'必要ではないもの':'những thứ không cần thiết','使いやすいように':'sao cho tiện sử dụng'},
+ 'shin-38':{'よい買い物をした':'đã mua được món đồ đáng tiền','困っている人の助けになる':'giúp ích cho người đang gặp khó khăn'},
+ 'shin-40':{'鳴るはずがない':'không thể nào kêu được','動き出して':'bắt đầu chạy lại','不思議に思いました':'thấy rất lạ'},
+ 'shin-42':{'しみができにくい':'ít bị đốm nâu trên da','活性酸素':'ôxy hoạt tính'},
+ 'shin-44':{'よいことばかりではない':'không chỉ có mặt tốt','仕事や勉強どころか':'nói gì đến làm việc hay học hành','体温を調節する':'điều hòa thân nhiệt'},
+ 'shin-46':{'味はどうでもよくなってしまった':'chẳng còn màng món ăn ngon dở ra sao','期待がふくらんだ':'càng thêm háo hức'},
+ 'speed-19':{'ワーキングメモリ':'trí nhớ làm việc','この限界を超えると':'khi vượt quá giới hạn này'},
+ 'speed-20':{'水が切れる':'ráo nước','水が切れる（※3）まで':'cho đến khi ráo nước','火を止めます':'tắt bếp','そのまま置いておきましょう':'cứ để nguyên như vậy'},
+ 'speed-21':{'就きたい職業':'nghề muốn làm','親が就かせたい職業':'nghề cha mẹ muốn con theo','まったく違う':'hoàn toàn khác nhau'},
+ 'speed-22':{'地球温暖化対策':'biện pháp chống nóng lên toàn cầu','生活に定着している':'đã trở thành thói quen trong sinh hoạt'},
+ 'speed-23':{'都市鉱山':'mỏ khoáng sản đô thị','回収はなかなか進まない':'việc thu gom tiến triển rất chậm'},
+ 'speed-24':{'いずれか1匹のみ':'chỉ một con, hoặc chó hoặc mèo','10キロ以下':'không quá 10 kg'},
+ 'speed-26':{'差したままにしておく':'để nguyên phích cắm trong ổ','知らない間に':'lúc nào không hay'},
+ 'sou-14':{'4つ目の信号':'đèn giao thông thứ tư','そろそろ':'cũng sắp đến lúc'},
+ 'sou-15':{'タワービル方面に向かって歩き':'đi về phía tòa nhà Tower','ななめ向かい':'chếch đối diện','一方通行':'đường một chiều'},
+ 'sou-16':{'二十歳未満':'chưa đủ 20 tuổi','5,000円以上':'từ 5.000 yên trở lên, tính cả 5.000 yên'},
+ 'sou-17':{'5,000円以上':'từ 5.000 yên trở lên, tính cả 5.000 yên','お代わり自由':'được châm thêm tùy thích','4名様以上':'từ 4 khách trở lên','お食事をご注文のお客様に限ります':'chỉ áp dụng cho khách gọi món ăn'},
+ 'sou-18':{'31日までに':'chậm nhất là ngày 31','まだ1ページしか書いていない':'mới viết được có một trang'},
+ 'sou-19':{'7月31日までに':'chậm nhất là ngày 31 tháng 7','伝えた通りです':'đúng như đã thông báo','上記のレポートとは別に':'ngoài báo cáo đã nói ở trên'},
+ 'sou-20':{'交通費も全部くれる':'còn trả toàn bộ chi phí đi lại'},
+ 'sou-21':{'経験不問':'không yêu cầu kinh nghiệm','高校生不可':'không nhận học sinh trung học phổ thông','曜日応相談':'có thể thỏa thuận ngày làm','交通費全額支給':'chi trả toàn bộ chi phí đi lại'},
+ 'sou-22':{'3カ月分':'số tiền tương đương ba tháng','3カ月前に':'trước ba tháng'},
+ 'sou-23':{'築15年':'được xây cách đây 15 năm','エアコン付':'có sẵn điều hòa','ペット不可':'không được nuôi thú cưng'},
+ 'sou-24':{'6歳以下のみ':'chỉ trẻ từ 6 tuổi trở xuống','週末も同料金':'cuối tuần vẫn cùng mức giá'},
+ 'sou-26':{'週に何日でもかまいません':'mỗi tuần tham gia bao nhiêu ngày cũng được','高校生以上':'từ bậc trung học phổ thông trở lên'}
+};
+readingPhrases['speed-25']=readingPhrases['speed-24'];
+readingPhrases['sou-25']=readingPhrases['sou-24'];
 function preparedVI(el,id,row){
  if(id.startsWith('reading/'))return lineVietnamese[id.slice(8)]?.[row];
  if(cueTranslations[id])return cueTranslations[id][lesson.cues.findIndex(c=>'sentence-'+c.id===el.closest('.sentence')?.id)];
@@ -162,7 +202,8 @@ function parallelButton(bar,root){
    if(panel.hidden===open)jp.parentElement.querySelector('.help-line').click();
   }
   root.classList.toggle('vi-active',show);
-  notice.textContent=available+' bản dịch có sẵn'+(missing?' · '+missing+' dòng chưa có bản dịch.':'')+' Dòng ghép hiển thị bản dịch ở cuối cụm.';
+  notice.textContent=available+' bản dịch có sẵn'+(missing?' · '+missing+' dòng chưa có bản dịch.':'')+
+   (area.querySelector('[data-group]')?' Dòng ghép hiển thị bản dịch ở cuối cụm.':'');
   notice.hidden=!show;
   b.textContent=show?'Ẩn song ngữ':'Hiện song ngữ';b.setAttribute('aria-pressed',String(show));
  });
@@ -189,49 +230,78 @@ function updateSelectedVI(){
   if(jp.contains(range.startContainer))part.setStart(range.startContainer,range.startOffset);
   if(jp.contains(range.endContainer))part.setEnd(range.endContainer,range.endOffset);
   const text=part.toString().trim();
-  if(text)parts.push({text,whole:jp.textContent.trim(),vi:jp.dataset.vi,group:jp.dataset.group});
+  if(text)parts.push({jp,text,whole:jp.textContent.trim(),vi:jp.dataset.vi,group:jp.dataset.group});
  }
- if(!parts.length)return;
+ if(!parts.length||!parts.some(p=>/[\p{L}\p{N}]/u.test(p.text)))return;
  selectedVI=parts;
  const pos=range.getBoundingClientRect();
+ if(pos.bottom<0||pos.top>innerHeight)return;
  selectionButton.hidden=false;
  selectionButton.style.left=Math.max(6,Math.min(innerWidth-selectionButton.offsetWidth-6,pos.left))+'px';
  selectionButton.style.top=Math.max(6,Math.min(innerHeight-52,pos.top>60?pos.top-50:pos.bottom+6))+'px';
 }
 function showSelectedVI(){
  const parts=selectedVI;
- if(!parts.length)return;
+ if(!parts.length||!parts[0].jp.isConnected)return;
  selectionButton.hidden=true;
- const dialog=document.createElement('dialog');dialog.className='selected-translation';
+ const anchor=parts.at(-1).jp.closest('.reading-line,.sentence,[data-line]');
+ if(!anchor)return;
+ document.querySelector('.selected-translation')?.remove();
+ const dialog=document.createElement('section');dialog.className='selected-translation';dialog.lang='vi';
+ dialog.setAttribute('aria-label','Dịch phần chọn');
  const head=document.createElement('div');head.className='side-title';
  const title=document.createElement('strong');title.textContent='Dịch phần chọn';
- head.append(title,actionButton('Đóng',()=>dialog.close()));dialog.append(head);
+ const close=actionButton('Đóng',()=>dialog.remove());
+ head.append(title,close);dialog.append(head);
+ dialog.onkeydown=e=>{if(e.key==='Escape')close.click()};
  const text=parts.map(p=>p.text).join('\n');
  const source=document.createElement('p');source.lang='ja';source.textContent=text;
  const out=document.createElement('p');out.lang='vi';out.className='line-vi';dialog.append(source,out);
  const contextText=parts.filter((p,i)=>!p.group||parts[i-1]?.group!==p.group).map(p=>p.vi).join('\n');
+ const normalize=t=>t.trim().replace(/[。、！？!?]+$/,'').trim();
  const complete=parts.every(p=>{
-  if(!p.group)return p.text===p.whole;
+  if(!p.group)return normalize(p.text)===normalize(p.whole);
   const [a,b]=p.group.split('-').map(Number);
-  return p.text===p.whole&&parts.filter(x=>x.group===p.group).length===b-a+1;
+  return normalize(p.text)===normalize(p.whole)&&parts.filter(x=>x.group===p.group).length===b-a+1;
  });
- const exact=phraseVI.get(text.replace(/[。、！？]+$/,''));
+ const page=location.hash.match(/^#reading\/([a-z]+-\d+)/)?.[1];
+ const phrase=normalize(text).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+ const local=readingPhrases[page];
+ const exact=local&&Object.hasOwn(local,phrase)?local[phrase]:phraseVI.get(phrase);
  if(exact)out.textContent=exact;
  else if(complete&&parts.every(p=>p.vi))out.textContent=contextText;
- else{
-  if(parts.every(p=>p.vi)){
-   const note=document.createElement('small');note.textContent='Bản dịch cả dòng để xem ngữ cảnh';
-   const context=document.createElement('p');context.textContent=contextText;
-   dialog.append(note,context);
-  }
-  if(window.Translator)machineVI(text,out);
-  else out.textContent='Chưa có bản dịch riêng cho phần đã chọn trên máy này.';
+ else if(parts.some(p=>p.vi)){
+  title.textContent='Nghĩa theo ngữ cảnh';
+  const hint=document.createElement('small');
+  hint.textContent='Bản dịch của cả câu hoặc cụm dòng chứa phần đã chọn.';
+  if(parts.some(p=>!p.vi))hint.textContent+=' Một số dòng chưa có bản dịch.';
+  out.before(hint);
+  out.textContent=contextText;
+  if(window.Translator)dialog.append(actionButton('Dịch riêng phần chọn',e=>{
+   const more=document.createElement('p');more.className='line-vi';more.lang='vi';
+   e.currentTarget.replaceWith(more);machineVI(text,more);
+  }));
+ }else machineVI(text,out);
+ const pins=parts.map(p=>p.jp.parentElement.querySelector('.pin-line')).filter(Boolean);
+ if(pins.length&&pins.some(b=>b.getAttribute('aria-pressed')!=='true')){
+  dialog.append(actionButton('Lưu dòng để ôn',e=>{
+   let added=0;
+   for(const pin of pins)if(pin.getAttribute('aria-pressed')!=='true'){pin.click();added++}
+   e.currentTarget.textContent='Đã lưu '+added+' dòng';e.currentTarget.disabled=true;
+  }));
  }
- dialog.onclose=()=>{dialog.remove();getSelection().removeAllRanges();selectedVI=[]};
- main.append(dialog);dialog.showModal();
+ getSelection().removeAllRanges();selectedVI=[];
+ anchor.after(dialog);
+ requestAnimationFrame(()=>{if(dialog.isConnected)dialog.scrollIntoView({block:'nearest'})});
 }
 document.addEventListener('selectionchange',updateSelectedVI);
-document.addEventListener('scroll',()=>{selectionButton.hidden=true},true);
+let selectionFrame;
+document.addEventListener('scroll',()=>{
+ if(getSelection().isCollapsed)return;
+ cancelAnimationFrame(selectionFrame);
+ selectionFrame=requestAnimationFrame(updateSelectedVI);
+},true);
+window.addEventListener('hashchange',()=>{selectedVI=[];selectionButton.hidden=true});
 document.addEventListener('click',e=>{
  if(e.target.closest('.reading-token,.term')&&!getSelection().isCollapsed&&selectionButton.hidden===false)e.stopPropagation();
 },true);
