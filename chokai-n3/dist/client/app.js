@@ -235,7 +235,7 @@ function renderQuiz() {
       return '<button class="option' + (correct ? ' correct' : wrong ? ' wrong' : selected ? ' selected' : '') +
         '" data-option="' + index + '" aria-pressed="' + selected + '"' + (feedback ? ' disabled' : '') + '><span>' +
         (index + 1) + '</span><span class="jp" lang="' + ((lesson.audioOnly && !feedback) || lesson.unknownChoices?.includes(index) ? 'vi' : 'ja') + '">' +
-        (lesson.audioOnly && !feedback ? 'Phương án ' + (index + 1) : safe(option)) + '</span>' +
+        (lesson.audioOnly && !feedback ? 'Phương án ' + (index + 1) : safe(option)) + (feedback ? bilingual.option(lesson,index) : '') + '</span>' +
         (correct ? '<em>Đáp án đúng</em>' : wrong ? '<em>Bạn chọn</em>' : '') + '</button>';
     }).join('') + '</div>' +
     (!feedback ? '<button class="button primary" id="submit"' + (session.selected == null ? ' disabled' : '') + '>Nộp và chữa bài</button>' :

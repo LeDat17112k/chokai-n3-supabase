@@ -209,7 +209,7 @@ function initializeSpeedMock(id, exam) {
           (annotation ? '<em>' + annotation + '</em>' : '') + '</button>';
       }).join('') + '</div>' +
       (attempt.submitted ? '<p class="small mock-verdict">' + status + ' · Bạn chọn ' + (selected ?? '—') +
-        ' · Đáp án ' + key + '</p>' : '') +
+        ' · Đáp án ' + key + '</p>' + bilingual.audio(prompt) : '') +
       '<div class="actions mock-question-actions">' +
       '<button type="button" class="button" data-listen-track="' + track + '">Nghe câu này</button>' +
       (attempt.submitted ? '<a class="text-link small" href="' + scriptUrl +

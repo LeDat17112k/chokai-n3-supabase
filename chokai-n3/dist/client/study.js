@@ -91,7 +91,7 @@ function lineTools(root,id){
  refresh();
  root.prepend(bar);
  paintLines(root,id);
- if(root.querySelector('.source-ja[data-vi]'))parallelButton(bar,root);
+ if(root.querySelector('.source-ja[data-vi]')||bilingual.hasPage(id))parallelButton(bar,root);
  const target=new URLSearchParams(location.hash.split('?')[1]).get('row');
  if(target!==null && /^\d+$/.test(target)){
   const el=root.querySelector('[data-reading-line="'+target+'"],[data-line="'+target+'"]');

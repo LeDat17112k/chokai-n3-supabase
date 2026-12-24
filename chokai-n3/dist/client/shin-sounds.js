@@ -391,7 +391,7 @@ function initializeShinSound(exercise,chapter) {
       return '<fieldset class="' + (groupSize > 1 ? 'sounds-statement' : 'panel sounds-item') + '"><legend>' + legend + '</legend>' +
         image + listen + pageLink + statement + (item.prompt ? (steps ? '<p class="sounds-prompt">' : '<p class="jp sounds-prompt" lang="ja">') +
         safe(item.prompt) + '</p>' : '') +
-        controls + feedback + '</fieldset>';
+        controls + feedback + (attempt.submitted ? bilingual.audio(item) : '') + '</fieldset>';
     });
     if (groupSize === 1) return rows.join('');
     return exercise.items.map((item,index) => {
@@ -400,7 +400,7 @@ function initializeShinSound(exercise,chapter) {
       const context = attempt.submitted && judgment && item.context ? '<p class="jp sounds-prompt" lang="ja">' + safe(item.context) + '</p>' : '';
       const listen = !steps && tracks.length > 1 ? listenMarkup(item,number) : '';
       return '<fieldset class="panel sounds-item"><legend>Tình huống ' + number + '</legend>' +
-        listen + context + rows.slice(index,index + groupSize).join('') + reviewMarkup(item.review) + '</fieldset>';
+        listen + context + rows.slice(index,index + groupSize).join('') + reviewMarkup(item.review) + (attempt.submitted ? bilingual.audio(item.review) : '') + '</fieldset>';
     }).join('');
   }
 

@@ -113,11 +113,18 @@ function attachTranslation(el,id,row,words){
  const nodes=[...el.childNodes].filter(n=>n.nodeType===3||n.matches?.('.term,.reading-token'));
  if(!nodes.length)return;
  el.insertBefore(jp,nodes[0]);jp.append(...nodes);
- const prepared=preparedVI(el,id,row);
- if(prepared)jp.dataset.vi=prepared;
+ const reviewed=preparedVI(el,id,row);
+ const extra=reviewed?null:bilingual.lookup(id,row,jp.textContent);
+ const prepared=reviewed||extra?.vi;
+ const kind=extra?bilingual.label(extra):'';
+ if(prepared)jp.dataset.vi=(kind?kind+' · ':'')+prepared;
+ if(extra?.last>extra?.first){
+  jp.dataset.group=extra.first+'-'+extra.last;
+  jp.dataset.continues=String(row!==extra.last);
+ }
  const panel=document.createElement('span');panel.className='gloss-panel';panel.lang='vi';panel.hidden=true;
  const out=document.createElement('span');out.className='line-vi';
- const label=prepared?'Dịch':'Dịch máy';
+ const label=extra?.last>extra?.first?'Dịch cụm dòng':prepared?'Dịch':'Dịch máy';
  const toggle=actionButton(label,()=>{
   panel.hidden=!panel.hidden;
   toggle.textContent=panel.hidden?label:'Thu gọn';toggle.setAttribute('aria-expanded',String(!panel.hidden));
@@ -130,8 +137,11 @@ function attachTranslation(el,id,row,words){
  summary.textContent='Xem nghĩa từng từ';links.className='word-links';
  details.append(summary,links);
  details.ontoggle=()=>{if(details.open&&!links.childNodes.length)words(links)};
+ if(kind){
+  const hint=document.createElement('small');hint.className='vi-kind';hint.textContent=kind;panel.append(hint);
+ }
  panel.append(out);
- if(!prepared&&window.Translator)panel.append(actionButton('Dịch lại',()=>machineVI(jp.textContent,out)));
+ if((!prepared||extra?.mode===1)&&window.Translator&&!jp.dataset.group)panel.append(actionButton('Dịch lại',()=>machineVI(jp.textContent,out)));
  if(id==='reading/shin-22'&&row===4){
   const note=document.createElement('small');note.textContent='場面 ở đây là “hoàn cảnh”. によって nghĩa là “tùy vào”.';panel.append(note);
  }
@@ -140,13 +150,26 @@ function attachTranslation(el,id,row,words){
 function parallelButton(bar,root){
  const b=actionButton('Hiện song ngữ',()=>{
   const show=b.getAttribute('aria-pressed')!=='true';
-  for(const jp of root.querySelectorAll('.source-ja[data-vi]')){
+  const lines=root.querySelector('.reading-lines');
+  if(show&&lines?.hidden)root.querySelector('.scan-switch').click();
+  const area=lines||root;
+  let available=0,missing=0;
+  for(const jp of area.querySelectorAll('.source-ja')){
+   if(!jp.dataset.vi){missing++;continue}
    const panel=jp.parentElement.querySelector('.gloss-panel');
-   if(panel.hidden===show)jp.parentElement.querySelector('.help-line').click();
+   const open=show&&jp.dataset.continues!=='true';
+   if(open)available++;
+   if(panel.hidden===open)jp.parentElement.querySelector('.help-line').click();
   }
+  root.classList.toggle('vi-active',show);
+  notice.textContent=available+' bản dịch có sẵn'+(missing?' · '+missing+' dòng chưa có bản dịch.':'')+' Dòng ghép hiển thị bản dịch ở cuối cụm.';
+  notice.hidden=!show;
   b.textContent=show?'Ẩn song ngữ':'Hiện song ngữ';b.setAttribute('aria-pressed',String(show));
  });
- bar.append(b);
+ const notice=document.createElement('div');notice.className='vi-note';notice.hidden=true;
+ b.setAttribute('aria-pressed','false');b.classList.add('vi-toggle');
+ bar.append(b);bar.after(notice);
+ root.insertAdjacentHTML('beforeend',bilingual.credit());
 }
 const selectionButton=actionButton('Dịch phần chọn',showSelectedVI);
 selectionButton.classList.add('selection-vi');selectionButton.hidden=true;document.body.append(selectionButton);
@@ -166,7 +189,7 @@ function updateSelectedVI(){
   if(jp.contains(range.startContainer))part.setStart(range.startContainer,range.startOffset);
   if(jp.contains(range.endContainer))part.setEnd(range.endContainer,range.endOffset);
   const text=part.toString().trim();
-  if(text)parts.push({text,whole:jp.textContent.trim(),vi:jp.dataset.vi});
+  if(text)parts.push({text,whole:jp.textContent.trim(),vi:jp.dataset.vi,group:jp.dataset.group});
  }
  if(!parts.length)return;
  selectedVI=parts;
@@ -186,13 +209,19 @@ function showSelectedVI(){
  const text=parts.map(p=>p.text).join('\n');
  const source=document.createElement('p');source.lang='ja';source.textContent=text;
  const out=document.createElement('p');out.lang='vi';out.className='line-vi';dialog.append(source,out);
+ const contextText=parts.filter((p,i)=>!p.group||parts[i-1]?.group!==p.group).map(p=>p.vi).join('\n');
+ const complete=parts.every(p=>{
+  if(!p.group)return p.text===p.whole;
+  const [a,b]=p.group.split('-').map(Number);
+  return p.text===p.whole&&parts.filter(x=>x.group===p.group).length===b-a+1;
+ });
  const exact=phraseVI.get(text.replace(/[。、！？]+$/,''));
  if(exact)out.textContent=exact;
- else if(parts.every(p=>p.vi&&p.text===p.whole))out.textContent=parts.map(p=>p.vi).join('\n');
+ else if(complete&&parts.every(p=>p.vi))out.textContent=contextText;
  else{
   if(parts.every(p=>p.vi)){
    const note=document.createElement('small');note.textContent='Bản dịch cả dòng để xem ngữ cảnh';
-   const context=document.createElement('p');context.textContent=parts.map(p=>p.vi).join('\n');
+   const context=document.createElement('p');context.textContent=contextText;
    dialog.append(note,context);
   }
   if(window.Translator)machineVI(text,out);

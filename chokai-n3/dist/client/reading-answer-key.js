@@ -66,7 +66,7 @@ shinPracticeAnswers.forEach(([key,source],index) => {
     number <= 20 ? 54 + (number - 14) * 2 :
     number <= 28 ? 74 + (number - 21) * 2 :
     number <= 32 ? 94 + (number - 29) : 98 + (number - 33) * 2;
-  addReadingAnswer('shin',page,'Bài ' + number,key,source,page + (number <= 20 || (number >= 29 && number <= 32) ? 0 : 1));
+  addReadingAnswer('shin',page,'Bài ' + number,key,source,page + ((number <= 20 && ![17,19,20].includes(number)) || (number >= 29 && number <= 32) ? 0 : 1));
 });
 
 [

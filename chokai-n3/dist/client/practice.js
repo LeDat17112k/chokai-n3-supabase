@@ -180,7 +180,7 @@ function actionButton(label,fn){
 function helpLine(el,id,row){
  if(el.querySelector('.help-line')||el.lang==='vi')return;
  const tokens=[...el.querySelectorAll('.reading-token,.term')];
- if(!tokens.length&&!lineVietnamese[id.slice(8)]?.[row])return;
+ if(!tokens.length&&!lineVietnamese[id.slice(8)]?.[row]&&!bilingual.lookup(id,row,el.firstChild?.textContent))return;
  attachTranslation(el,id,row,async box=>{
   box.textContent='Đang tra từ trên máy…';
   const found=new Set(),links=[];

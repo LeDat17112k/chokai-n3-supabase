@@ -243,7 +243,7 @@ function initReading(item) {
         [1,2,3,4].map(number => '<button class="button' + (grade && number === answerKey.answers[index] ? ' reading-correct' :
           grade && answer === number ? ' reading-wrong' : '') + '" data-reading-option="' + index + ':' + number +
           '" aria-pressed="' + (answer === number) + '"' + (grade ? ' disabled' : '') + '>' + number + '</button>').join('') +
-        '</div>' + (grade ? '<p class="small">Bạn chọn ' + (answer ?? '—') + ' · Đáp án ' + answerKey.answers[index] + '</p>' : '') + '</fieldset>').join('') +
+        '</div>' + (grade ? '<p class="small">Bạn chọn ' + (answer ?? '—') + ' · Đáp án ' + answerKey.answers[index] + '</p>' + bilingual.answer(answerKey,index) : '') + '</fieldset>').join('') +
       '<div class="actions">' + (answerKey ?
         record.submitted ? '<button class="button" id="reading-reset">Làm lại</button>' :
           '<button class="button primary" id="reading-grade"' + (answers.includes(null) ? ' disabled' : '') + '>Nộp bài</button>' :
