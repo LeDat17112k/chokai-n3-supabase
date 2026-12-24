@@ -142,7 +142,7 @@ const responseVI=[
 'Bạn muốn trả bằng thẻ hay tiền mặt?|Tôi trả tiền mặt.|Cho tôi xin tiền mặt.|Quý khách chọn tiền mặt.',
 'Xin phép mọi người, tôi về trước.|Hôm nay anh/chị vất vả rồi.|Xin cứ tự nhiên cáo từ.|Cảm ơn anh/chị đã giúp đỡ tôi.',
 'Hạn nộp báo cáo là khi nào ấy nhỉ?|Thứ Năm tuần sau thì sao nhỉ?|Thứ Năm tuần sau thì tốt hơn ấy nhỉ?|Chẳng phải thứ Năm tuần sau sao?',
-'Từ hôm qua mình bị sốt… người cũng uể oải nữa.||Đừng cố quá nhé.|Đừng nói những điều vô lý.',
+'Từ hôm qua mình bị sốt… người cũng uể oải nữa.|Chuyện đó thì không được đâu.|Đừng cố quá nhé.|Đừng nói những điều vô lý.',
 'Xin lỗi, bây giờ có tiện nói chuyện một chút không ạ?|Vâng, có chuyện gì vậy?|Thế thì tốt quá nhỉ.|Chính tôi mới mong được anh chị giúp đỡ.',
 'Ôi, xin lỗi! Chân bạn có sao không?|Không có gì đâu.|Vâng, không có gì nghiêm trọng.|Vâng, chính tôi mới phải xin lỗi.',
 'Phiền cậu mang cả tập hồ sơ này đi nhé.|Ừ, đi đâu vậy?|Được, mình sẽ cầm giúp.|Được, thế cùng cầm nhé?',

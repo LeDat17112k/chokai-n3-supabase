@@ -25,10 +25,10 @@ const speedResponse = [
   {
     title:'Bạn nói về sức khỏe',
     question:'昨日から熱があって……。体もだるいし。',
-    options:['Dòng này bị cắt trong PDF. Nghe phương án 1 trong track 72.','無理しちゃだめだよ。','無理なこと言わないで。'],
-    unknownChoices:[0],
-    reason:'「無理しちゃだめだよ」 là lời nhắc bạn đừng cố quá khi đang sốt và mệt. 「無理なこと言わないで」 lại bảo người kia đừng nói hoặc đòi hỏi điều quá sức.',
-    words:[['熱があって','ねつがあって','đang bị sốt','熱がある'],['だるい','だるい','uể oải, mệt rã rời'],['無理しちゃだめ','むりしちゃだめ','đừng cố quá'],['無理なこと','むりなこと','điều quá sức hoặc khó thực hiện']]
+    options:['それは無理だよ。','無理しちゃだめだよ。','無理なこと言わないで。'],
+    // Track 72, 7.95–9.42 s. The printed scan crops the first response.
+    reason:'「それは無理だよ」 có nghĩa là “Chuyện đó thì không được đâu”, không phù hợp khi bạn đang kể mình bị ốm. 「無理しちゃだめだよ」 là lời nhắc bạn đừng cố quá khi đang sốt và mệt. 「無理なこと言わないで」 lại bảo người kia đừng nói hoặc đòi hỏi điều quá sức.',
+    words:[['熱があって','ねつがあって','đang bị sốt','熱がある'],['だるい','だるい','uể oải, mệt rã rời'],['それは無理だよ','それはむりだよ','chuyện đó thì không được đâu','無理'],['無理しちゃだめ','むりしちゃだめ','đừng cố quá'],['無理なこと','むりなこと','điều quá sức hoặc khó thực hiện']]
   },
   {
     title:'Có người muốn nói chuyện',
