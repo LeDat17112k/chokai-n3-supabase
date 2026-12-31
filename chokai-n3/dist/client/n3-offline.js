@@ -1,11 +1,11 @@
 'use strict';
 const N3Offline=(()=>{
-  const shellCache='chokai-shell-v14-1',mediaCache='chokai-media-v1';
+  const shellCache='chokai-shell-v15-1',mediaCache='chokai-media-v1';
   let controller=null,generation=0;
   const mb=n=>(n/1048576).toFixed(1)+' MB';
   function page(){
     return '<header class="page-head hub-head"><h1>Học offline</h1><p class="muted">Tải phần cần dùng trước khi mất mạng. Không tải toàn bộ theo mặc định.</p></header>'+
-      '<div class="panel"><div class="side-title"><h2>Ứng dụng</h2><span id="offline-shell" class="tag">Đang kiểm tra…</span></div><p id="offline-storage" class="muted small"></p><p class="small">Sau khi chuẩn bị xong, mở trang bằng Safari → Chia sẻ → Thêm vào MH chính. Tiến độ lưu trên máy và đồng bộ lại khi có mạng.</p><div class="actions"><button class="button primary" type="button" id="offline-prepare">Chuẩn bị ứng dụng</button><a class="button" href="#tools">Về tiện ích</a></div></div>'+
+      '<div class="panel"><div class="side-title"><h2>Ứng dụng</h2><span id="offline-shell" class="tag">Đang kiểm tra…</span></div><p id="offline-storage" class="muted small"></p><p class="small">Sau khi chuẩn bị xong, mở trang bằng Safari → Chia sẻ → Thêm vào MH chính. Tiến độ lưu trên máy và đồng bộ lại khi có mạng.</p><div class="actions"><button class="button primary" type="button" id="offline-prepare">Chuẩn bị ứng dụng</button><button class="button" id="offline-cancel" type="button" disabled>Dừng tải</button><a class="button" href="#tools">Về tiện ích</a></div></div>'+
       '<section class="panel"><h2>Gói giáo trình</h2><p class="muted small">Chỉ tải tài liệu cùng website. Nguồn Drive, YouTube và SoundCloud vẫn cần mạng. iOS có thể dọn bộ nhớ khi dung lượng thấp.</p><div id="offline-packs">'+offlinePacks.map(p=>'<article class="offline-pack" data-pack="'+p.id+'"><div class="side-title"><h3>'+safe(p.name)+'</h3><span class="tag">'+mb(p.bytes)+'</span></div><progress max="'+p.files.length+'" value="0"></progress><p class="small muted" data-pack-status>Đang kiểm tra…</p><div class="actions"><button type="button" class="button primary" data-download="'+p.id+'">Tải gói</button><button type="button" class="button" data-delete="'+p.id+'">Gỡ bản offline</button></div></article>').join('')+'</div></section>'+
       '<p class="hub-note" id="offline-message" role="status">Khi offline, dữ liệu audio cá nhân đã nhập vẫn nằm trên thiết bị này.</p>';
   }
@@ -39,7 +39,8 @@ const N3Offline=(()=>{
       item.querySelector('[data-download]').textContent=n===p.files.length?'Đã tải':n?'Tải tiếp':'Tải gói';
       item.querySelector('[data-download]').disabled=n===p.files.length||!!controller;item.querySelector('[data-delete]').disabled=n===0||!!controller;
     }
-    function setBusy(on){for(const b of root.querySelectorAll('[data-download],[data-delete]'))b.disabled=on}
+    function setBusy(on){for(const b of root.querySelectorAll('[data-download],[data-delete]'))b.disabled=on;find('#offline-cancel').disabled=!on||!controller}
+    find('#offline-cancel').onclick=()=>{controller?.abort();find('#offline-cancel').disabled=true;report('Đang dừng tải…')};
     async function download(p){
       if(controller||!navigator.onLine)return report('Cần kết nối mạng để tải gói.');
       const abort=new AbortController();controller=abort;setBusy(true);
@@ -67,7 +68,7 @@ const N3Offline=(()=>{
         if(alive())report(abort.signal.aborted?'Đã dừng tải. File đã lưu vẫn giữ nguyên.':failed?'Tải chưa đủ '+failed+' file. Bấm Tải tiếp để thử lại.':'Gói '+p.name+' đã sẵn sàng offline.');
       }finally{
         if(controller===abort)controller=null;
-        if(alive())await Promise.all(offlinePacks.map(refresh));
+        if(alive()){find('#offline-cancel').disabled=true;await Promise.all(offlinePacks.map(refresh));}
       }
     }
     find('#offline-prepare').onclick=async()=>{

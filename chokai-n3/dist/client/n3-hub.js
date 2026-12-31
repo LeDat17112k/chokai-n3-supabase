@@ -1,6 +1,6 @@
 'use strict';
 const N3Hub=(()=>{
-  const routes=['exams','errors','insights','simulate','quality','offline','tools'];
+  const routes=['exams','errors','insights','simulate','quality','offline','daily','import','tools'];
   let cleanup=()=>{};
   function stop(){cleanup();cleanup=()=>{}}
   const btn=(text,attrs='')=>'<button type="button" class="'+(attrs.match(/class="([^"]+)"/)?.[1]||'button')+'" '+attrs.replace(/class="[^"]+"/,'')+'>'+safe(text)+'</button>';
@@ -57,7 +57,9 @@ const N3Hub=(()=>{
   function toolsPage(){
     return head('Tiện ích học tập','Chọn một cách học, không cần nhập liệu hằng ngày.')+
       '<div class="hub-grid">'+[
+        ['Học hôm nay','Tự chọn bài và chuyển sang mục tiếp theo','#daily'],
         ['Kho đề nghe','2010–2026 · nguồn đề và tài liệu riêng','#exams'],
+        ['Nhập kho đề','Nhiều tệp cùng lúc, lưu trên máy','#import'],
         ['Ôn câu sai','Danh sách tự tạo, hẹn ôn lại','#errors'],
         ['Phân tích tiến độ','Điểm mạnh và dạng bài cần tập trung','#insights'],
         ['Mô phỏng JLPT','Đề nghe + đọc, có đồng hồ','#simulate'],
@@ -77,6 +79,7 @@ const N3Hub=(()=>{
   function examIndex(){
     const totals=Object.values(state.examQuestions).reduce((r,s)=>({known:r.known+(s.status==='known'),review:r.review+(s.status==='review')}),{known:0,review:0});
     return head('Kho đề nghe JLPT N3','Danh mục 2010–2026 · 32 kỳ được ghi nhận có nguồn nghe, 1 kỳ chờ dữ liệu nghe.')+
+      '<div class="actions">'+link('Nhập nhiều tệp / kiểm tra tài liệu trên máy','#import','button primary')+'</div>'+
       '<div class="hub-metrics"><div><strong>896</strong><small>Ô theo dõi</small></div><div><strong>'+totals.known+'</strong><small>Đã nhớ</small></div><div><strong>'+totals.review+'</strong><small>Cần ôn</small></div></div>'+
       '<p class="hub-note">Khung 28 ô/kỳ lấy từ kho danh mục đã lưu; chưa xác minh số câu và nội dung từng kỳ. Mốc tham khảo từ kho gốc không phải đoạn đã cắt; liên kết riêng không được công bố. Tài liệu nhập vào lưu riêng trên máy.</p>'+
       '<div class="toolbar hub-filter"><label>Năm <select id="exam-year"><option value="">Tất cả</option>'+[...new Set(pastExamCatalog.map(p=>p.id.slice(0,4)))].map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Tiến độ <select id="exam-status"><option value="">Tất cả</option><option value="new">Chưa học</option><option value="review">Cần ôn</option><option value="known">Đã nhớ</option></select></label></div><div class="exam-periods" id="exam-list"></div>';
@@ -233,21 +236,21 @@ const N3Hub=(()=>{
     catch{if(!disposed)status.textContent='Trình duyệt không hỗ trợ lưu tài liệu riêng. Bạn vẫn có thể mở kho HTML gốc trên máy.'}
   }
   function errorsPage(){
-    const items=allQuestions().filter(x=>x.correct===false),due=items.filter(x=>N3Engine.reviewDue(x,state.reviewSchedule)).length;
+    const items=allQuestions().filter(x=>N3Engine.reviewTracked(x,state.reviewSchedule)),due=items.filter(x=>N3Engine.reviewDue(x,state.reviewSchedule)).length;
     return head('Ôn câu sai',due+' câu đến lượt ôn · lịch ôn được lưu cùng tiến độ')+
-      '<div class="toolbar hub-filter"><select id="error-filter" aria-label="Lịch ôn"><option value="due">Đến lượt hôm nay</option><option value="all">Tất cả câu sai</option><option value="later">Hẹn ngày sau</option></select>'+
+      '<div class="toolbar hub-filter"><select id="error-filter" aria-label="Lịch ôn"><option value="due">Đến lượt hôm nay</option><option value="all">Tất cả mục từng sai</option><option value="later">Hẹn ngày sau</option></select>'+
       '<select id="error-book" aria-label="Giáo trình"><option value="">Tất cả sách</option>'+[...new Set(items.map(x=>x.book))].map(x=>'<option>'+safe(x)+'</option>').join('')+'</select></div><div id="error-list"></div>';
   }
   function initErrors(){
     const filter=main.querySelector('#error-filter'),book=main.querySelector('#error-book'),list=main.querySelector('#error-list');
     let limit=30;
     function draw(){
-      const items=allQuestions().filter(x=>x.correct===false&&(!book.value||x.book===book.value)&&
+      const items=allQuestions().filter(x=>N3Engine.reviewTracked(x,state.reviewSchedule)&&(!book.value||x.book===book.value)&&
         (filter.value==='all'||(filter.value==='due'?N3Engine.reviewDue(x,state.reviewSchedule):!N3Engine.reviewDue(x,state.reviewSchedule))));
       const rows=items.slice(0,limit);
       list.innerHTML=rows.map(x=>{
         const due=state.reviewSchedule[x.id]?.due,scheduled=due>Date.now();
-        return '<article class="panel error-card"><div><p class="meta">'+safe(x.book)+' · '+safe(x.type)+'</p><h3>'+safe(x.title)+'</h3><small class="muted">'+(x.selfRated?'Tự đánh dấu cần ôn':scheduled?'Hẹn '+new Date(due).toLocaleDateString('vi-VN'):'Đã trả lời sai hoặc bỏ trống')+'</small></div>'+
+        return '<article class="panel error-card"><div><p class="meta">'+safe(x.book)+' · '+safe(x.type)+'</p><h3>'+safe(x.title)+'</h3><small class="muted">'+(x.selfRated?'Tự đánh dấu cần ôn':scheduled?'Hẹn '+new Date(due).toLocaleDateString('vi-VN'):x.correct===true?'Từng sai · đã làm đúng · ôn lại':x.correct==null?'Từng sai · đang làm lại':'Đã trả lời sai hoặc bỏ trống')+'</small></div>'+
           '<div class="actions">'+link('Mở câu',x.href,'button primary')+btn(scheduled?'Ôn hôm nay':'Đã nắm · hẹn ôn', 'data-schedule="'+safe(x.id)+'" data-known="'+(!scheduled)+'"')+'</div></article>';
       }).join('')||'<div class="panel"><h3>'+ (filter.value==='due'?'Chưa có câu đến lượt ôn':'Không có câu phù hợp')+'</h3><p class="muted">Khi nộp bài, câu sai sẽ xuất hiện tự động. Bạn có thể mở đúng bài để làm lại.</p></div>';
       if(items.length>rows.length)list.insertAdjacentHTML('beforeend',btn('Xem thêm '+Math.min(30,items.length-rows.length)+' câu','id="error-more"'));
@@ -433,6 +436,8 @@ const N3Hub=(()=>{
     if(page==='quality')return qualityPage();
     if(page==='simulate')return id?simPage(id):simIndex();
     if(page==='offline')return N3Offline.page();
+    if(page==='daily')return N3Next.page();
+    if(page==='import')return N3Next.importPage();
     return toolsPage();
   }
   function initPage(page,id,query){
@@ -443,6 +448,8 @@ const N3Hub=(()=>{
     else if(page==='quality')initQuality();
     else if(page==='simulate')id?initSimPage(id):initSimIndex();
     else if(page==='offline'){N3Offline.init(main);cleanup=N3Offline.stop}
+    else if(page==='daily')N3Next.init(main);
+    else if(page==='import')cleanup=N3Next.initImport(main);
   }
   return {routes,stop,renderPage,initPage,homeLinks,destination,kanaEnabled,setKana,addQualityFlag,simValidRef,allQuestions};
 })();

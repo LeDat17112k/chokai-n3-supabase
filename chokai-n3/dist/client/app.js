@@ -6,7 +6,7 @@ const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const sectionsByBook = {speed:speedSections, shin:[shinIntroSection]};
 const lessonSections = Object.values(sectionsByBook).flat();
 const storageKey = 'chokai-n3-v1';
-const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], excerpts: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}, examQuestions: {}, reviewSchedule: {}, qualityFlags: {}, simulations: {}});
+const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], excerpts: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}, examQuestions: {}, reviewSchedule: {}, qualityFlags: {}, simulations: {}, dailyPlans: {}});
 let state = emptyState();
 let storageProblem = false;
 try {
@@ -48,6 +48,8 @@ function notify(message, undo) {
   toastTimer = setTimeout(() => toast.hidden = true, undo ? 8500 : 2700);
 }
 function save() {
+  // Track graded result transitions; do not count manual completion as a correct answer.
+  N3Next.track(N3Hub.allQuestions(),state.reviewSchedule);
   try { localStorage.setItem(storageKey, JSON.stringify(state)); }
   catch { storageProblem = true; }
   document.querySelector('#nav-count').hidden = !pendingCount();
@@ -133,7 +135,7 @@ function home() {
     (resumeOther ? safe(resume.title) : next.book + ' · ' + next.name + (progress?.position ? ' · ' + time(progress.position) : '')) +
     '</p><a class="button primary" href="#' + (resumeOther ? safe(resume.path) : 'lesson/' + next.id) + '">' +
     (resumeOther ? 'Học tiếp' : buttonLabel) +
-    '</a> <a class="button" href="#reading">Luyện đọc</a></div></section><div class="stats">' + stats() + '</div><section><div class="section-head"><h2>Giáo trình</h2><a href="#library">Xem danh sách</a></div><div class="cards">' +
+    '</a> <a class="button" href="#reading">Luyện đọc</a></div></section>'+N3Next.homeCard()+'<div class="stats">' + stats() + '</div><section><div class="section-head"><h2>Giáo trình</h2><a href="#library">Xem danh sách</a></div><div class="cards">' +
     bookInventory.map(bookCard).join('') + '</div></section>' + N3Hub.homeLinks() + speedMockCards();
 }
 function library() {
@@ -683,6 +685,7 @@ function validateBackup(value) {
   clean.reviewSchedule=N3Engine.cleanReviewSchedule(value.reviewSchedule);
   clean.qualityFlags=N3Engine.cleanQualityFlags(value.qualityFlags);
   clean.simulations=N3Engine.cleanSimulations(value.simulations,N3Hub.simValidRef);
+  clean.dailyPlans=N3Next.cleanPlans(value.dailyPlans);
   if(Array.isArray(value.excerpts))clean.excerpts=value.excerpts.filter(x=>x&&typeof x.id==='string'&&
     (lessonById.has(x.id)||(x.id.startsWith('reading/')&&readingLocation(x.id.slice(8))))&&
     Number.isSafeInteger(x.row)&&x.row>=0&&x.key===x.id.replace('/','-')+'-'+x.row&&typeof x.line==='string'&&x.line.length<=10000).map(x=>({...x,tag:validLabel(x.tag),done:Boolean(x.done)}));
@@ -784,6 +787,7 @@ function render() {
     document.querySelectorAll('#nav a').forEach(link=>{if(link.dataset.page===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
     main.innerHTML=N3Hub.renderPage(page,id);
     N3Hub.initPage(page,id,new URLSearchParams(query));
+    if(page==='exams'&&id)N3Next.attach(main);
     if(storageProblem)notify('Không truy cập được dữ liệu lưu của trình duyệt.');
     save();return;
   }
@@ -829,6 +833,7 @@ function render() {
     updateLibrary();
     for (const selector of ['#find-lesson','#lesson-book','#lesson-type','#lesson-status']) document.querySelector(selector).addEventListener('input',updateLibrary);
   } else if (current === 'review') initializeReview();
+  if (reading||lesson||mock||soundExercise)N3Next.attach(main);
   if (storageProblem) notify('Không truy cập được dữ liệu lưu của trình duyệt.');
   save();
 }
@@ -852,7 +857,7 @@ async function start() {
   try {
     const {startSupabaseSession} = await import('./supabase-session.mjs?v=1');
     const onAuthRequired = await startSupabaseSession(() => progressSync?.sync());
-    const {createProgressSync} = await import('./progress-sync.mjs?v=5');
+    const {createProgressSync} = await import('./progress-sync.mjs?v=6');
     progressSync = createProgressSync({
       getState:() => state,
       onAuthRequired,

@@ -36,6 +36,7 @@ const N3Engine = (() => {
     for(const [id,r] of Object.entries(raw??{})){
       if(!/^(lesson|reading|guided|mock|past):[\w:-]{1,120}$/.test(id)||!r||typeof r!=='object')continue;
       out[id]={due:stamp(r.due),updatedAt:stamp(r.updatedAt),repeats:Math.min(99,Math.max(0,Number.isInteger(r.repeats)?r.repeats:0))};
+      if(typeof r.lastResult==='boolean')out[id].lastResult=r.lastResult;
     }
     return out;
   }
@@ -95,14 +96,15 @@ const N3Engine = (() => {
     const target=i+dir;
     return wrap?visible[(target+visible.length)%visible.length]:visible[Math.max(0,Math.min(visible.length-1,target))];
   }
+  function reviewTracked(item,schedule){return item.correct===false||Object.hasOwn(schedule,item.id)}
   function reviewDue(item,schedule,now=Date.now()){
     const r=schedule[item.id];
-    return item.correct===false&&(!r||!r.due||r.due<=now);
+    return reviewTracked(item,schedule)&&(!r||!r.due||r.due<=now);
   }
   function reviewAction(previous,known,now=Date.now()){
     const repeats=known?Math.min(99,(previous?.repeats??0)+1):0;
     const days=known?[1,3,7,14,30][Math.min(4,repeats-1)]:0;
-    return {repeats,due:now+days*86400000,updatedAt:now};
+    return {repeats,due:now+days*86400000,updatedAt:now,...(typeof previous?.lastResult==='boolean'?{lastResult:previous.lastResult}:{})};
   }
   function summarize(items,group){
     const map=new Map();
@@ -157,5 +159,5 @@ const N3Engine = (() => {
     const per=s.sections.map(section=>({total:section.length,answered:section.filter(k=>s.answers[k]!=null).length,correct:section.filter(k=>s.answers[k]===keyOf(k)).length}));
     return {per,total:per.reduce((n,x)=>n+x.total,0),answered:per.reduce((n,x)=>n+x.answered,0),correct:per.reduce((n,x)=>n+x.correct,0)};
   }
-  return {parts,slots,slotKey,knownPeriod,parseKey,validIndex,stamp,choice,normalizeImport,cleanExamRecords,cleanReviewSchedule,cleanQualityFlags,periodCounts,updateExam,nextQuestion,reviewDue,reviewAction,summarize,shuffle,simulationModes,makeSimulation,cleanSimulations,advanceSimulation,simulationScore};
+  return {parts,slots,slotKey,knownPeriod,parseKey,validIndex,stamp,choice,normalizeImport,cleanExamRecords,cleanReviewSchedule,cleanQualityFlags,periodCounts,updateExam,nextQuestion,reviewTracked,reviewDue,reviewAction,summarize,shuffle,simulationModes,makeSimulation,cleanSimulations,advanceSimulation,simulationScore};
 })();

@@ -81,3 +81,11 @@ Kiểm thử không cần cài thư viện: chạy `node --test tests/focus.test
 - **Mobile**: thanh điều hướng dưới cùng, vùng chạm lớn, hỗ trợ vuốt ngang thẻ kho đề, safe-area cho iPhone, tránh trùng lớp Focus.
 - **Offline**: Service Worker chỉ cache shell và gói tài liệu cùng origin đã tải; không cache API đăng nhập/tiến độ. Chọn tải từng gói đọc/nghe hoặc từ điển, kiểm tra số file đã lưu, tải tiếp hoặc gỡ. Audio cached hỗ trợ HTTP byte range dùng trên Safari. Nguồn ngoài không tự động tải offline. iOS có thể xóa cache khi thiếu bộ nhớ; tiến độ chờ đồng bộ sau khi có mạng.
 - Kiểm thử: `node --test tests/*.test.mjs`. Không phát sinh dịch vụ AI/API trả phí hoặc bảng Supabase mới.
+
+## Giai đoạn 15–18
+
+- **Học hôm nay**: chọn 10/20/30 phút (tối đa 3/5/8 mục học), ưu tiên ôn đến hạn, xen kẽ nghe/đọc và bài chưa làm. Một bài có thể gồm nhiều câu; thời lượng chỉ là gợi ý. Kế hoạch và trạng thái đã học/bỏ qua lưu theo ngày, đồng bộ qua progress records hiện có, không tự chấm đúng khi người học bấm đã học. Nếu Focus Mode đang bật, nút/timer Bài tiếp sau khi chấm chuyển đến mục kế hoạch tiếp theo khi có. Không tự bật Focus.
+- **Lịch ôn**: lưu câu từng sai ngay khi chấm, ngay cả khi làm lại và đúng; lịch 1/3/7/14/30 ngày vẫn đưa câu đã sửa đúng trở lại. Sau khi làm đúng lần đầu và đến hạn, lịch giãn dần; chọn Đã học & tiếp chỉ dời những mục đã chấm đúng và đến hạn. Ghi nhận thủ công không làm tăng điểm.
+- **Nhập kho đề hàng loạt**: chọn nhiều audio/JSON đã giải nén, xem trước kỳ và lỗi, xác nhận nhập. Tên audio phải chứa YYYY-MM rõ ràng; JSON có period đúng, tệp trùng không nhập. Mặc định giữ audio đã có; muốn thay phải bật tùy chọn. JSON bổ sung giữ trường trước đó nếu không có dữ liệu mới. Kiểm kê số câu/đáp án/audio đã lưu trên thiết bị. Không công khai liên kết nguồn, không đưa nguyên liệu lên server.
+- **Offline**: thêm Dừng tải, tiếp tục với các file đã cache, nâng phiên bản shell đồng bộ script. Không gỡ tài liệu đã cache khi chỉ dừng một lượt.
+- Kiểm thử: node --test tests/*.test.mjs. Không có phụ thuộc/API mới phải trả phí.

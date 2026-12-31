@@ -156,6 +156,7 @@ const N3Focus = (() => {
         report.textContent=copy||'';report.hidden=!copy;
       },
       graded(next,copy){
+        if(next&&typeof N3Next!=='undefined')next=N3Next.focusAdvance(next);
         clear(next?'Chữa bài':'Đã hoàn thành bài này.');
         this.report(copy);
         if(next)schedule(10000,'Bài tiếp',next);
