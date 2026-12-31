@@ -25,6 +25,7 @@ let savedAt = 0;
 let progressSync = null;
 let appReady = false;
 let lastRenderedPath = null;
+let lessonFocus = null;
 
 function safe(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -246,6 +247,7 @@ function renderQuiz() {
   mode.value = session.mode ?? 'practice';
   mode.disabled = feedback || Boolean(session.testStarted);
   mode.onchange = () => {
+    lessonFocus?.clear();
     session.mode = mode.value;
     stopClip();
     player.pause();
@@ -255,20 +257,27 @@ function renderQuiz() {
   document.querySelectorAll('[data-option]').forEach(button => button.onclick = () => choose(Number(button.dataset.option)));
   const submit = document.querySelector('#submit');
   if (submit) submit.onclick = () => {
+    if (session.submitted || session.selected == null) return;
+    lessonFocus?.clear();
     session.submitted = true;
     (session.attempts ??= []).push(session.selected);
     player.pause(); save(); renderQuiz(); applyMode();
     const transcriptHeading = document.querySelector('#transcript h3');
-    transcriptHeading.focus({preventScroll:true});
-    if (innerWidth < 1001) {
+    transcriptHeading?.focus({preventScroll:true});
+    if (innerWidth < 1001 && transcriptHeading) {
       const playerPanel = player.closest('.player');
       const stickyTop = parseFloat(getComputedStyle(playerPanel).top) || 0;
       const offset = playerPanel.offsetHeight + stickyTop + 14;
       window.scrollTo({top:scrollY + transcriptHeading.getBoundingClientRect().top - offset,behavior:'smooth'});
     }
+    const next=lessons.slice(lessons.indexOf(lesson)+1).find(item=>item.book===lesson.book&&!state.sessions[item.id]?.submitted);
+    lessonFocus?.graded(next&&session.mode!=='test'?()=>{location.hash='lesson/'+next.id}:null,
+      N3Focus.summary(session.focus,[session.selected],[lesson.answer]));
   };
   const retry = document.querySelector('#retry');
   if (retry) retry.onclick = () => {
+    lessonFocus?.clear();
+    delete session.focus;
     closeSentence();
     stopClip(); player.pause(); player.currentTime = 0;
     Object.assign(session,{selected:null,submitted:false,position:0,testStarted:false,testEnded:false});
@@ -278,8 +287,13 @@ function renderQuiz() {
 }
 function choose(index, focus = true) {
   if (record().submitted || index >= lesson.options.length || index < 0) return;
-  record().selected = index;
+  const session=record(),before=session.selected;
+  if(before!==index){
+    session.focus=N3Focus.track(session.focus,[before],[index],1,lessonFocus?.enabled);
+    session.selected=index;
+  }
   save(); renderQuiz();
+  if(before!==index && session.mode!=='test')lessonFocus?.choose(true,()=>document.querySelector('#submit')?.click());
   if (focus) document.querySelector('[data-option="' + index + '"]').focus();
 }
 function renderTranscript() {
@@ -576,7 +590,10 @@ function initializeLesson(params) {
     player.play().catch(() => { session.testStarted = false; save(); renderQuiz(); applyMode(); notify('Chưa phát được audio. Hãy thử lại.'); });
     save(); renderQuiz(); applyMode();
   };
+  lessonFocus=N3Focus.mount(main,{hint:'Chọn đáp án: nộp sau 3 giây · Chữa bài: 10 giây (chế độ Luyện tập)',
+    blocked:()=>!activePlayer.paused||Boolean(playingSentence?.audio&&!playingSentence.audio.paused)});
   renderQuiz(); renderMarks(); applyMode(); save();
+  if(session.submitted)lessonFocus.report(N3Focus.summary(session.focus,[session.selected],[lesson.answer]));
   const cue = fromMark && cueFor(lesson.id,fromMark.cue);
   if (cue && session.submitted) {
     const row = highlightSentence(cue);
@@ -665,7 +682,8 @@ function validateBackup(value) {
     const count = readingAnswerKey[id]?.answers.length;
     const length = count ?? Math.min(item.answers.length,24);
     const answers = Array.from({length},(_,index) => (id==='sou-70'?[1,2]:[1,2,3,4]).includes(item.answers[index]) ? item.answers[index] : null);
-    clean.readings[id] = {answers,submitted:Boolean(count && item.submitted && answers.every(answer => answer !== null)),completed:Boolean(item.completed)};
+    clean.readings[id] = {answers,submitted:Boolean(count && item.submitted && answers.every(answer => answer !== null)),completed:Boolean(item.completed),
+      focus:N3Focus.clean(item.focus,length,(n)=>Number.isInteger(n)&&n>=1&&n<=4)};
   }
   const seconds = number => typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= 1200;
   const text = value => typeof value === 'string' && value.length <= 500;
@@ -679,7 +697,8 @@ function validateBackup(value) {
     const selected = answer(current.selected,id) ? current.selected : null;
     clean.sessions[id] = {position:seconds(current.position) ? current.position : 0,selected,submitted:Boolean(current.submitted && selected !== null),
       attempts:Array.isArray(current.attempts) ? current.attempts.filter(index => answer(index,id)).slice(-100) : [],
-      mode:current.mode === 'test' ? 'test' : 'practice',testStarted:Boolean(current.testStarted),testEnded:Boolean(current.testEnded)};
+      mode:current.mode === 'test' ? 'test' : 'practice',testStarted:Boolean(current.testStarted),testEnded:Boolean(current.testEnded),
+      focus:N3Focus.clean(current.focus,1,n=>answer(n,id))};
   }
   clean.marks = value.marks.filter(item => item && lessonById.has(item.id) && /^[\w-]{1,64}$/.test(item.key) && seconds(item.at) && seconds(item.start) && seconds(item.end) && item.end >= item.start)
     .map(({key,id,at,start,end,done,cue,tag}) => {
@@ -718,6 +737,7 @@ document.querySelector('#restore').onchange = async event => {
   } catch { notify('Tệp này không phải bản sao tiến độ hợp lệ của Chōkai.'); }
 };
 function stopActiveStudy() {
+  N3Focus.stop(); lessonFocus=null;
   document.querySelectorAll('#review-items audio').forEach(a=>a.pause());
   clearPlaybackTimers();
   stopSpeedMock?.();

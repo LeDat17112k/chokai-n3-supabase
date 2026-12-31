@@ -91,6 +91,22 @@ function initReading(item) {
     state.readings[key] = {...current(key),...patch};
     save();
   };
+  const focus=answerKey?N3Focus.mount(main):null;
+  function selectAnswer(index,value){
+    const record=current();
+    if(record.submitted || index<0 || (answerKey&&index>=count))return;
+    const previous=answerKey?Array.from({length:count},(_,i)=>record.answers[i]??null):[...record.answers];
+    if(previous[index]===value)return;
+    const answers=[...previous];answers[index]=value;
+    set({answers,focus:answerKey?N3Focus.track(record.focus,previous,answers,count,focus?.enabled):record.focus});
+    if(answerKey)focus?.choose(answers.every(n=>n!==null),()=>answerPanel.querySelector('#reading-grade')?.click());
+  }
+  function focusGraded(){
+    if(!answerKey)return;
+    const next=exerciseList.slice(exerciseList.indexOf(answerKey)+1).find(g=>g.id.startsWith(book.id+'-')&&!state.readings[g.id]?.submitted);
+    const record=current();
+    focus?.graded(next?()=>{location.hash=exerciseLink(next)}:null,N3Focus.summary(record.focus,record.answers,answerKey.answers));
+  }
   document.querySelector('#reading-jump').onchange = event => location.hash = readingHref(book,Number(event.target.value));
   sourceButton.onclick = () => {
     if (!original.firstChild) original.innerHTML = '<iframe title="Trang PDF gốc" src="' + readingPdf(book,page) + '"></iframe>';
@@ -330,10 +346,10 @@ function initReading(item) {
     explanation(gradeId,answerPanel,grade);
     exerciseTools(answerPanel,answerKey,record,choice=>{
       if(!choice){showAnswers();return}
-      const next=Array.from({length:count},(_,i)=>current().answers[i]??null);
-      next[choice[0]]=choice[1];set({answers:next});return current();
+      selectAnswer(choice[0],choice[1]);return current();
     });
     if (showTimer) wireTimer();
+    if(grade)focus?.report(N3Focus.summary(record.focus,record.answers,answerKey.answers));
   }
 
   function wireTimer() {
@@ -369,6 +385,7 @@ function initReading(item) {
     if (!button || button.id === 'reading-timer') return;
     const record = current();
     if (button.dataset.group !== undefined) {
+      focus?.clear();
       answerKey = groups[Number(button.dataset.group)];
       gradeId = timerId = answerKey.id;
       count = answerKey.answers.length;
@@ -387,23 +404,25 @@ function initReading(item) {
     if (button.id === 'warm-reset') { clearWarm(); return; }
     if (button.dataset.readingOption) {
       const [index,value] = button.dataset.readingOption.split(':').map(Number);
-      const answers = answerKey ? Array.from({length:count},(_,i) => record.answers[i] ?? null) : [...record.answers];
-      answers[index] = value;
-      set({answers});
+      selectAnswer(index,value);
     } else if (button.id === 'reading-add') set({answers:[...record.answers,null]});
     else if (button.id === 'reading-remove') set({answers:record.answers.slice(0,-1)});
     else if (button.id === 'reading-grade') {
+      if(!answerKey||record.submitted||Array.from({length:count},(_,i)=>record.answers[i]??null).includes(null))return;
+      focus?.clear();
       if (activeReadingTimer?.id === timerId) activeReadingTimer.end = 0;
       set({submitted:true,completed:true});
       if (id !== gradeId && !readingAnswerKey[id]) set({completed:true},id);
     }
     else if (button.id === 'retry-misses' && record.submitted) {
-      set({submitted:false,completed:false,answers:record.answers.map((n,i)=>n===answerKey.answers[i]?n:null)});
+      focus?.clear();
+      set({submitted:false,completed:false,focus:undefined,answers:record.answers.map((n,i)=>n===answerKey.answers[i]?n:null)});
     }
-    else if (button.id === 'reading-reset') set(empty());
+    else if (button.id === 'reading-reset') {focus?.clear();set({...empty(),focus:undefined});}
     else return;
     updateComplete();
     showAnswers();
+    if(button.id==='reading-grade')focusGraded();
     const sameOption = button.dataset.readingOption;
     const next = sameOption
       ? answerPanel.querySelector('[data-reading-option="' + sameOption + '"]')

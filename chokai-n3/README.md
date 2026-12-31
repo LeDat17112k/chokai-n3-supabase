@@ -58,3 +58,13 @@ Mở **Luyện đọc** trong thanh điều hướng. Chọn sách, tuần hoặ
 - Các bài đã đối chiếu đáp án có nút **Nộp bài**. Trang khác cho lưu lựa chọn và mở đáp án gốc để tự kiểm tra. Đồng hồ của Speed Master chạy xuyên các trang trong cùng một bài.
 - Tiến độ đọc, từ đã lưu và bài đang mở đồng bộ cùng dữ liệu luyện nghe. Bản này dùng bảng Supabase hiện có.
 - File Speed Master bắt đầu ở phần bài đọc đoạn ngắn và thiếu bài 9, 10 của phần này. Giữ số bài theo sách gốc.
+
+## Focus Mode — luyện quyết đoán
+
+Bật trực tiếp thanh **Focus Mode** ở đầu bài có đáp án, không cần tạo tài khoản mới.
+- Đọc hiểu (Shin Kanzen, Speed Master, Sō-Matome) và các bài nghe trắc nghiệm: sau khi chọn đủ đáp án, có 3 giây để đổi ý hoặc giữ lại; sau khi chấm, có 10 giây chữa bài trước khi sang bài chưa nộp tiếp theo cùng sách/mục.
+- Câu nghe ở chế độ Thi thử không tự nộp; đề mô phỏng có thể tự chuyển câu nhưng vẫn phải nộp đề thủ công. Các bài tự đánh giá hoặc chọn nhiều trường không tự nộp.
+- Dùng **Tạm dừng**, **Giữ lại** hoặc **Nộp ngay/Bài tiếp ngay**. Bộ đếm chờ khi audio đang phát, tab bị ẩn hoặc có hộp thoại. Không phục hồi bộ đếm khi tải lại.
+- Thống kê lần chọn đầu, kết quả cuối và số lần đổi đáp án được lưu cùng tiến độ của bài; thao tác làm lại bắt đầu lượt đo mới. Thiết lập bật/tắt lưu riêng trên từng trình duyệt.
+
+Kiểm thử không cần cài thư viện: chạy `node --test tests/focus.test.mjs` ở thư mục này.

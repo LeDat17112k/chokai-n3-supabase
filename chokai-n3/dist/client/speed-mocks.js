@@ -149,6 +149,8 @@ function initializeSpeedMock(id, exam) {
   let lastAudioSave = 0;
   let audioReady = false;
   let confirmAction = null;
+  const focus=N3Focus.mount(main,{hint:'Chọn đáp án: qua câu sau 3 giây · Luôn tự nộp đề',
+    blocked:()=>Boolean(audio&&!audio.paused)||Boolean(find('#mock-embed iframe'))});
 
   function persist() {
     state.mocks[id] = attempt;
@@ -223,6 +225,7 @@ function initializeSpeedMock(id, exam) {
 
   function showQuestion(index) {
     if (!speedMockQuestions[index]) return;
+    focus.clear();
     attempt.question = index;
     persist();
     renderGrid();
@@ -345,6 +348,8 @@ function initializeSpeedMock(id, exam) {
       persist();
       renderGrid();
       renderQuestion('[data-answer="' + current + '"]');
+      const index=attempt.question;
+      focus.choose(attempt.answers[index]!==null&&index<speedMockQuestions.length-1,()=>showQuestion(index+1),'Câu tiếp');
     } else if (go !== undefined) {
       showQuestion(Number(go));
     } else if (listenTrack) {
@@ -374,6 +379,7 @@ function initializeSpeedMock(id, exam) {
     confirmAction = null;
   };
   submit.onclick = () => {
+    focus.clear();
     const blank = attempt.answers.filter(answer => answer === null).length;
     ask('Nộp bài thi thử', blank ? 'Bạn còn ' + blank + ' câu bỏ trống. Nộp để xem điểm và đáp án.' :
       'Bạn đã chọn đủ 28 câu. Nộp để xem điểm và đáp án.', 'Chấm bài', () => {
@@ -390,6 +396,7 @@ function initializeSpeedMock(id, exam) {
     });
   };
   reset.onclick = () => ask(exam.title ? 'Làm lại đề thi thử' : 'Làm lại đề ' + exam.number, 'Lượt mới sẽ thay thế đáp án và kết quả của lượt hiện tại.', 'Bắt đầu lượt mới', () => {
+    focus.clear();
     attempt = fresh();
     setTrack(firstTrack,0,false);
     find('#mock-embed iframe')?.remove();

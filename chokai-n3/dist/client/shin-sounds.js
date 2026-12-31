@@ -75,7 +75,8 @@ function cleanShinSounds(value) {
       }),
       submitted:stored.submitted === true,
       track:tracks.some(track => track.number === stored.track) ? stored.track : tracks[0].number,
-      position:Number.isFinite(stored.position) && stored.position >= 0 && stored.position <= 300 ? stored.position : 0
+      position:Number.isFinite(stored.position) && stored.position >= 0 && stored.position <= 300 ? stored.position : 0,
+      focus:N3Focus.clean(stored.focus,exercise.items.length,(n,i)=>Number.isInteger(n)&&n>=0&&n<(exercise.items[i].options?.length??0))
     };
   }
   return clean;
@@ -294,6 +295,9 @@ function initializeShinSound(exercise,chapter) {
 
   const indexedItems = exercise.items.map((item,index) => ({item,index}));
   const gradedItems = indexedItems.filter(({item}) => !item.selfReview);
+  // Focus auto-submit is safe for fully answered single-choice sets only.
+  const autoSet=exercise.items.every(item=>item.options&&!item.fields&&!item.selfReview);
+  const focus=autoSet?N3Focus.mount(main,{blocked:()=>!audio.paused||Boolean(demo&&!demo.paused)}):null;
 
   function updateProgress() {
     const count = answeredCount(hasReviewSteps ? gradedItems : indexedItems);
@@ -411,6 +415,7 @@ function initializeShinSound(exercise,chapter) {
     submit.hidden = attempt.submitted;
     reset.hidden = !attempt.submitted;
     if (!attempt.submitted) return;
+    focus?.report(N3Focus.summary(attempt.focus,attempt.answers,exercise.items.map(item=>item.answer)));
     const count = exercise.items.filter(item => !item.selfReview).length;
     const correct = exercise.items.filter((item,index) => correctSoundAnswer(item,attempt.answers[index])).length;
     const answered = exercise.items.filter((item,index) => !item.selfReview && hasSoundAnswer(item,attempt.answers[index])).length;
@@ -436,10 +441,14 @@ function initializeShinSound(exercise,chapter) {
     const input = event.target;
     if (attempt.submitted || !input.matches('input[type="radio"][data-index]')) return;
     const index = Number(input.dataset.index);
+    const previous=[...attempt.answers];
     if (input.dataset.field !== undefined) attempt.answers[index][Number(input.dataset.field)] = input.value;
     else attempt.answers[index] = input.hasAttribute('data-pick') ? input.value : Number(input.value);
+    if(autoSet)attempt.focus=N3Focus.track(attempt.focus,previous,attempt.answers,exercise.items.length,focus?.enabled);
     persist();
     updateProgress();
+    if(autoSet&&previous[index]!==attempt.answers[index])
+      focus?.choose(answeredCount(indexedItems)===indexedItems.length,gradeAttempt);
   };
   list.onclick = event => {
     const button = event.target.closest('button[data-track],button[data-clip]');
@@ -457,23 +466,31 @@ function initializeShinSound(exercise,chapter) {
     }
     persist();
   };
+  function gradeAttempt(){
+    if(attempt.submitted||!answeredCount(indexedItems))return;
+    focus?.clear();
+    audio.pause();
+    demo?.pause();
+    attempt.submitted=true;
+    persist();
+    renderAnswers();
+    result.focus();
+    result.scrollIntoView({block:'nearest'});
+    const next=chapter.exercises.slice(chapter.exercises.indexOf(exercise)+1).find(x=>!state.shinSounds[x.id]?.submitted);
+    focus?.graded(next?()=>{location.hash=chapter.id+'/'+next.id}:null,
+      N3Focus.summary(attempt.focus,attempt.answers,exercise.items.map(item=>item.answer)));
+  }
   form.onsubmit = event => {
     event.preventDefault();
     if (attempt.submitted || !answeredCount(indexedItems)) return;
+    focus?.clear();
     const counted = hasReviewSteps ? gradedItems : indexedItems;
     const blank = counted.length - answeredCount(counted);
     ask('Nộp bài luyện nghe', blank ? 'Bạn còn ' + blank + (judgment ? ' ' + judgment + ' chưa đánh giá.' : steps && !hasReviewSteps ? ' bước bỏ trống.' : ' câu bỏ trống.') :
-      'Xem kết quả và đối chiếu lời thoại.', 'Chấm bài', () => {
-      audio.pause();
-      demo?.pause();
-      attempt.submitted = true;
-      persist();
-      renderAnswers();
-      result.focus();
-      result.scrollIntoView({block:'nearest'});
-    });
+      'Xem kết quả và đối chiếu lời thoại.', 'Chấm bài', gradeAttempt);
   };
   reset.onclick = () => ask('Làm lại bài này', 'Đáp án và kết quả của lượt này sẽ được đặt lại.', 'Làm lại', () => {
+    focus?.clear();
     audio.pause();
     demo?.pause();
     attempt = fresh();
