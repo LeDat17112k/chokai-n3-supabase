@@ -90,10 +90,10 @@ function lineTools(root,id){
  bar.innerHTML='<button class="button kana-toggle" title="Cách đọc tự động có thể sai">Furigana</button><span class="small muted">'+(cueTranslations[id]?'Lưu câu bằng nút Lưu':'☆ Lưu dòng')+'</span>';
  const toggle=bar.firstChild;
  const refresh=()=>{
-  const on=localStorage.getItem('show-kana')==='1';
-  root.classList.toggle('kana-on',on);toggle.setAttribute('aria-pressed',String(on));
+  const on=N3Hub.kanaEnabled();
+  N3Hub.setKana(on);root.classList.toggle('kana-on',on);toggle.setAttribute('aria-pressed',String(on));
  };
- toggle.onclick=()=>{localStorage.setItem('show-kana',root.classList.contains('kana-on')?'0':'1');refresh()};
+ toggle.onclick=()=>{N3Hub.setKana(!N3Hub.kanaEnabled());refresh()};
  refresh();
  root.prepend(bar);
  paintLines(root,id);

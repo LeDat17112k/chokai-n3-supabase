@@ -408,6 +408,8 @@ function initializeSpeedMock(id, exam) {
   });
   renderGrid();
   renderResult();
+  const focusQ=new URLSearchParams(location.hash.split('?')[1]).get('focusq');
+  if(focusQ!==null&&/^\d+$/.test(focusQ)&&speedMockQuestions[+focusQ]){attempt.question=+focusQ;persist();renderGrid()}
   renderQuestion();
   stopSpeedMock = () => {
     if (audio) {

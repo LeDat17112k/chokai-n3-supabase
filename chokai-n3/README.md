@@ -68,3 +68,16 @@ Bật trực tiếp thanh **Focus Mode** ở đầu bài có đáp án, không c
 - Thống kê lần chọn đầu, kết quả cuối và số lần đổi đáp án được lưu cùng tiến độ của bài; thao tác làm lại bắt đầu lượt đo mới. Thiết lập bật/tắt lưu riêng trên từng trình duyệt.
 
 Kiểm thử không cần cài thư viện: chạy `node --test tests/focus.test.mjs` ở thư mục này.
+
+## Giai đoạn 7–14 (31/12/2026)
+
+- **Kho đề**: tích hợp danh mục nghe từ kho HTML người dùng lưu, 33 kỳ (32 kỳ được ghi nhận có nguồn nghe, 1 kỳ chỉ có nguồn đáp án) và 896 ô theo dõi theo khung 28 ô/kỳ. 111 mốc tham khảo từ kho gốc trong 4 kỳ; mã nguồn không lưu URL hoặc ID nguồn riêng; không xác nhận nội dung/đáp án khi chưa nhập tài liệu. Bộ lọc theo năm, phần, trạng thái, lựa chọn và đánh dấu ôn được lưu cùng tiến độ.
+- **Nhập tài liệu riêng**: chọn kỳ → Nhập tài liệu riêng → Nhập JSON hoặc audio. JSON theo mẫu trong giao diện, `period` dạng YYYY-MM, `part` 1–5, `number` thứ tự trong phần hoặc `index` từ 0, `answer` là 1–4, `start/end` tính bằng giây, các trường văn bản tùy chọn. Tệp max 2 MB; audio max 150 MB. Dữ liệu gốc chỉ lưu IndexedDB trên thiết bị, không tải audio hoặc lời thoại lên GitHub/Supabase; chỉ lựa chọn/trạng thái/đáp án đã dùng chấm được đồng bộ. Mốc nguồn tham khảo không dùng để cắt MP3 tự động vì có thể khác thời lượng.
+- **Nghe thông minh**: phát đoạn có mốc nhập, lặp 1/2/3/∞, đặt A/B và lưu mốc theo câu, tốc độ và lùi 3 giây; bài nghe giáo trình có nút câu trước/sau trong trình nghe câu. Không tự phát bài mới để tránh lỗi autoplay Safari.
+- **Kiểm tra tài liệu**: kiểm kê dữ liệu OCR 458 trang, 183 bài đọc/403 câu đã có đáp án. Báo cáo phân biệt lớp chữ đã có, lớp chữ đã đối chiếu, hướng dẫn và nguồn giải thích; không phải chứng nhận OCR chính xác 100%. Đánh dấu lại tài liệu còn nghi ngờ. Furigana dùng chung thiết lập toàn web cho các token có dữ liệu, không tự đoán cách đọc còn thiếu.
+- **Ôn sai**: gom câu sai đã chấm của giáo trình và kho đề; trạng thái tự đánh dấu chưa chấm không tính vào độ chính xác. Hẹn ôn 1/3/7/14/30 ngày, hoặc ôn hôm nay, mở lại bài/câu đúng vị trí.
+- **Thống kê**: tỷ lệ đúng có đáp án, từng sách và dạng câu hỏi, ưu tiên dạng có ít nhất 3 lượt chấm; dữ liệu Focus Mode lần đầu/cuối và lần đổi đáp án. Không suy diễn điểm thang 180.
+- **Mô phỏng**: hai chế độ nghe–đọc (mini 20+15 phút hoặc 70+40 phút), lấy câu được chấm từ giáo trình hiện có, không bật Focus Mode/chữa bài trong lượt, có lịch sử và tổng kết điểm thô. N3 chính thức còn phần từ vựng 30 phút và ngữ pháp trong phần 70 phút; bản này không giả lập phần chưa có dữ liệu. Xem https://www.jlpt.jp/e/guideline/testsections.html.
+- **Mobile**: thanh điều hướng dưới cùng, vùng chạm lớn, hỗ trợ vuốt ngang thẻ kho đề, safe-area cho iPhone, tránh trùng lớp Focus.
+- **Offline**: Service Worker chỉ cache shell và gói tài liệu cùng origin đã tải; không cache API đăng nhập/tiến độ. Chọn tải từng gói đọc/nghe hoặc từ điển, kiểm tra số file đã lưu, tải tiếp hoặc gỡ. Audio cached hỗ trợ HTTP byte range dùng trên Safari. Nguồn ngoài không tự động tải offline. iOS có thể xóa cache khi thiếu bộ nhớ; tiến độ chờ đồng bộ sau khi có mạng.
+- Kiểm thử: `node --test tests/*.test.mjs`. Không phát sinh dịch vụ AI/API trả phí hoặc bảng Supabase mới.

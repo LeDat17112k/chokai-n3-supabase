@@ -6,7 +6,7 @@ const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const sectionsByBook = {speed:speedSections, shin:[shinIntroSection]};
 const lessonSections = Object.values(sectionsByBook).flat();
 const storageKey = 'chokai-n3-v1';
-const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], excerpts: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}});
+const emptyState = () => ({version: 1, last: '', resume: '', sessions: {}, marks: [], excerpts: [], words: [], speed: 1, mocks: {}, shinSounds: {}, speedWarmup: {}, readings: {}, examQuestions: {}, reviewSchedule: {}, qualityFlags: {}, simulations: {}});
 let state = emptyState();
 let storageProblem = false;
 try {
@@ -99,6 +99,8 @@ function stats() {
 function studyDestination(path) {
   const [page,id,extra] = String(path ?? '').split('/');
   if (extra !== undefined) return null;
+  const hub=N3Hub.destination(page,id);
+  if(hub)return hub;
   if (page === 'reading') {
     const item = readingLocation(id);
     return item ? {path,title:item.book.name + ' · Trang ' + item.page} : null;
@@ -132,7 +134,7 @@ function home() {
     '</p><a class="button primary" href="#' + (resumeOther ? safe(resume.path) : 'lesson/' + next.id) + '">' +
     (resumeOther ? 'Học tiếp' : buttonLabel) +
     '</a> <a class="button" href="#reading">Luyện đọc</a></div></section><div class="stats">' + stats() + '</div><section><div class="section-head"><h2>Giáo trình</h2><a href="#library">Xem danh sách</a></div><div class="cards">' +
-    bookInventory.map(bookCard).join('') + '</div></section>' + speedMockCards();
+    bookInventory.map(bookCard).join('') + '</div></section>' + N3Hub.homeLinks() + speedMockCards();
 }
 function library() {
   return '<header class="page-head"><h1>Giáo trình</h1><p class="muted">Chọn cuốn và câu muốn làm.</p></header>' +
@@ -303,7 +305,7 @@ function renderTranscript() {
     (!record().submitted ? '<p class="muted small">Mở sau khi nộp bài.</p>' :
       (aligned ? '<p class="muted small">Nghe từng câu, lưu để ôn hoặc bấm từ tiếng Nhật để tra.</p>' +
       '<div class="sentence-player" hidden><div class="side-title"><strong id="sentence-status" role="status"></strong>' +
-      '<button class="button" id="close-sentence">Đóng</button></div><audio id="sentence-audio" controls preload="none" aria-label="Audio câu đang chọn"></audio></div>' +
+      '<button class="button" id="close-sentence">Đóng</button></div><audio id="sentence-audio" controls preload="none" aria-label="Audio câu đang chọn"></audio><div class="actions sentence-nav"><button type="button" class="button" id="sentence-prev">← Câu trước</button><button type="button" class="button" id="sentence-next">Câu sau →</button></div></div>' +
       '<div class="transcript">' +
       lesson.cues.map(cue => '<div class="line sentence" id="sentence-' + cue.id + '"><div class="speaker">' + cue.speaker +
         ' · ' + time(cue.start) + '</div><div class="jp" lang="ja" data-line="' + cue.row + '">' + tokens(cue.text,cue.row) + '</div>' +
@@ -318,6 +320,9 @@ function renderTranscript() {
       '</div><button class="button" id="lookup-selection" style="margin-top:10px">Tra cụm đã chọn</button>');
   if (record().submitted && aligned) {
     target.querySelector('#close-sentence').onclick = () => closeSentence(true);
+    const step=dir=>{const index=lesson.cues.findIndex(c=>c===playingSentence?.cue);const cue=lesson.cues[index+dir];if(index>=0&&cue)playSentence(cue)};
+    target.querySelector('#sentence-prev').onclick=()=>step(-1);
+    target.querySelector('#sentence-next').onclick=()=>step(1);
     target.querySelectorAll('[data-listen],[data-loop-sentence],[data-context]').forEach(button => {
       button.onclick = () => {
         const {listen,loopSentence,context} = button.dataset;
@@ -378,6 +383,9 @@ function playSentence(cue, loop = false, context = false) {
   panel.hidden = false;
   document.querySelector('#sentence-status').textContent = (context ? 'Câu và ngữ cảnh' : loop ? 'Đang lặp câu' : 'Nghe câu') + ' · ' + time(cue.start);
   highlightSentence(cue);
+  const index=lesson.cues.indexOf(cue);
+  document.querySelector('#sentence-prev').disabled=index<=0;
+  document.querySelector('#sentence-next').disabled=index>=lesson.cues.length-1;
   if (audio.getAttribute('src') !== src) audio.src = src;
   else audio.currentTime = 0;
   let remaining=loop?rounds():1;
@@ -606,7 +614,7 @@ function reviewPage() {
   const excerpts=reviewTab==='excerpts';
   const items = state[reviewTab];
   return '<header class="page-head"><h1>Ôn lại</h1><p class="muted">' + pendingCount() +
-    ' mục cần ôn</p></header><div class="review-tabs"><button class="button" data-tab="marks" aria-pressed="' +
+    ' mục cần ôn</p><div class="actions"><a class="button primary" href="#errors">Ôn câu sai tự động</a><a class="button" href="#insights">Thống kê</a></div></header><div class="review-tabs"><button class="button" data-tab="marks" aria-pressed="' +
     (!words&&!excerpts) + '">Đoạn nghe hụt · ' + state.marks.length + '</button><button class="button" data-tab="words" aria-pressed="' +
     words + '">Từ đã lưu · ' + state.words.length + '</button><button class="button" data-tab="excerpts" aria-pressed="'+excerpts+'">Dòng đã lưu · '+state.excerpts.length+'</button></div><section class="panel" id="review-items">' +
     (items.length ? [...items].sort((a,b) => Number(a.done)-Number(b.done)).map((item,index) => {
@@ -671,6 +679,10 @@ function initializeReview() {
 function validateBackup(value) {
   if (value?.version !== 1 || !Array.isArray(value.marks) || !Array.isArray(value.words) || !value.sessions || typeof value.sessions !== 'object') throw Error('format');
   const clean = emptyState();
+  clean.examQuestions=N3Engine.cleanExamRecords(value.examQuestions);
+  clean.reviewSchedule=N3Engine.cleanReviewSchedule(value.reviewSchedule);
+  clean.qualityFlags=N3Engine.cleanQualityFlags(value.qualityFlags);
+  clean.simulations=N3Engine.cleanSimulations(value.simulations,N3Hub.simValidRef);
   if(Array.isArray(value.excerpts))clean.excerpts=value.excerpts.filter(x=>x&&typeof x.id==='string'&&
     (lessonById.has(x.id)||(x.id.startsWith('reading/')&&readingLocation(x.id.slice(8))))&&
     Number.isSafeInteger(x.row)&&x.row>=0&&x.key===x.id.replace('/','-')+'-'+x.row&&typeof x.line==='string'&&x.line.length<=10000).map(x=>({...x,tag:validLabel(x.tag),done:Boolean(x.done)}));
@@ -737,7 +749,7 @@ document.querySelector('#restore').onchange = async event => {
   } catch { notify('Tệp này không phải bản sao tiến độ hợp lệ của Chōkai.'); }
 };
 function stopActiveStudy() {
-  N3Focus.stop(); lessonFocus=null;
+  N3Hub.stop(); N3Focus.stop(); lessonFocus=null;
   document.querySelectorAll('#review-items audio').forEach(a=>a.pause());
   clearPlaybackTimers();
   stopSpeedMock?.();
@@ -765,6 +777,16 @@ function render() {
     lastRenderedPath = path;
   }
   const [page,id] = path.split('/');
+  N3Hub.setKana(N3Hub.kanaEnabled());
+  if(N3Hub.routes.includes(page)){
+    lesson=null;
+    const active=page==='exams'?'exams':'tools';
+    document.querySelectorAll('#nav a').forEach(link=>{if(link.dataset.page===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+    main.innerHTML=N3Hub.renderPage(page,id);
+    N3Hub.initPage(page,id,new URLSearchParams(query));
+    if(storageProblem)notify('Không truy cập được dữ liệu lưu của trình duyệt.');
+    save();return;
+  }
   lesson = page === 'lesson' ? lessonById.get(id) ?? null : null;
   const mock = page === 'mock' && Object.hasOwn(speedMockData,id) ? speedMockData[id] : null;
   const shinSounds = Object.hasOwn(shinPracticeChapters,page) ? shinPracticeChapters[page] : null;
@@ -780,9 +802,9 @@ function render() {
     shinSounds ? (soundExercise ? shinSoundPage(soundExercise,shinSounds) : shinSoundsOverview(shinSounds)) :
     current === 'reading' ? (reading ? readingPage(reading) : readingOverview()) :
     current === 'library' ? library() : current === 'review' ? reviewPage() : home();
-  if (reading) initReading(reading);
+  if (reading) {initReading(reading);N3Hub.addQualityFlag("reading:"+reading.id);}
   else if(current==='reading')exerciseIndex();
-  else if (lesson) initializeLesson(new URLSearchParams(query));
+  else if (lesson) {initializeLesson(new URLSearchParams(query));N3Hub.addQualityFlag("lesson:"+lesson.id);}
   else if (mock) initializeSpeedMock(id,mock);
   else if (warmup) initializeSpeedWarmup(warmup);
   else if (shinSounds) {
@@ -830,7 +852,7 @@ async function start() {
   try {
     const {startSupabaseSession} = await import('./supabase-session.mjs?v=1');
     const onAuthRequired = await startSupabaseSession(() => progressSync?.sync());
-    const {createProgressSync} = await import('./progress-sync.mjs?v=4');
+    const {createProgressSync} = await import('./progress-sync.mjs?v=5');
     progressSync = createProgressSync({
       getState:() => state,
       onAuthRequired,
@@ -848,5 +870,6 @@ async function start() {
   }
   appReady = true;
   render();
+  N3Offline.register();
 }
 start();

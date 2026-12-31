@@ -380,6 +380,15 @@ function initReading(item) {
 
   updateComplete();
   showAnswers();
+  const focusQuery=new URLSearchParams(location.hash.split('?')[1]);
+  if(focusQuery.has('focusq')&&/^\d+$/.test(focusQuery.get('focusq'))){
+    const i=Number(focusQuery.get('focusq'));
+    if(i<count)requestAnimationFrame(()=>{
+      const inline=readingView.querySelector('[data-inline-answer="'+i+':1"]');
+      const target=inline?.closest('.guide-block')||answerPanel.querySelector('[data-reading-option="'+i+':1"]')?.closest('fieldset');
+      target?.scrollIntoView({block:'center'});
+    });
+  }
   answerPanel.onclick = event => {
     const button = event.target.closest('button');
     if (!button || button.id === 'reading-timer') return;

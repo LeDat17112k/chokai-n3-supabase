@@ -1,4 +1,4 @@
-import {applyProgress,equal,expandProgress,flattenProgress,progressChanges} from './progress-model.mjs?v=3';
+import {applyProgress,equal,expandProgress,flattenProgress,progressChanges} from './progress-model.mjs?v=4';
 
 const outboxKey = 'chokai-progress-sync-v1';
 const endpoint = '/api/progress';

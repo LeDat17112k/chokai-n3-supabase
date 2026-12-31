@@ -140,7 +140,7 @@ function createReadingGuide(book,textPanel,answerPanel){
     if(a.querySelector('.guide-ocr').hidden===on)showText(a,+a.dataset.block);
    }
   }else if(b.classList.contains('guide-kana')){
-   b.setAttribute('aria-pressed',String(root.classList.toggle('kana-on')));
+   N3Hub.setKana(!N3Hub.kanaEnabled());
   }else if(b.classList.contains('guide-zoom')){
    const on=root.classList.toggle('guide-large');
    b.textContent=on?'Thu nhỏ':'Phóng to';b.setAttribute('aria-pressed',String(on));
@@ -166,7 +166,7 @@ function createReadingGuide(book,textPanel,answerPanel){
   mode.hidden=!blocks;
   if(!blocks){switchView(false);return}
   let q=-1,part=0;
-  root.classList.remove('guide-large','kana-on');
+  root.classList.remove('guide-large');root.classList.toggle('kana-on',N3Hub.kanaEnabled());
   root.innerHTML='<div class="guide-head"><strong>'+safe(g.title)+'</strong><div class="actions">'+
     '<button class="button guide-parallel" aria-pressed="false">Hiện song ngữ</button><button class="button guide-text-all" aria-pressed="false">Tra từ cả bài</button><button class="button guide-kana" aria-pressed="false" title="Cách đọc tự động có thể sai" hidden>Furigana</button><button class="button guide-zoom" aria-pressed="false">Phóng to</button></div></div>'+
     blocks.map((block,i)=>{
@@ -185,6 +185,7 @@ function createReadingGuide(book,textPanel,answerPanel){
    el.firstChild.href=readingPdf(book,blocks[+el.closest('[data-block]').dataset.block][0][0]);
   };
   updatePins();
+  root.querySelector('.guide-kana').setAttribute('aria-pressed',String(N3Hub.kanaEnabled()));
   const row=new URLSearchParams(location.hash.split('?')[1]).get('row');
   const target=row&&root.querySelector('[data-block="'+(+row-guideStart)+'"]');
   switchView(!first||row===null||!!target);

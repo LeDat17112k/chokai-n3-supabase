@@ -2,8 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Luyện nghe và đọc hiểu JLPT N3, lưu từ vựng và tiến độ.">
+  <meta name="theme-color" content="#122d23">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="app-icon.png">
   <title>Chōkai · Luyện nghe JLPT N3</title>
   <link rel="stylesheet" href="style.css?v=20">
   <script src="speed-practice.js?v=24" defer></script>
@@ -14,7 +18,7 @@
   <script src="shin-intro.js?v=1" defer></script>
   <script src="lessons.js?v=9" defer></script>
   <script src="shin-mock-data.js?v=1" defer></script>
-  <script src="speed-mocks.js?v=55" defer></script>
+  <script src="speed-mocks.js?v=56" defer></script>
   <script src="shin-sound-data.js?v=2" defer></script>
   <script src="shin-speech-data.js?v=1" defer></script>
   <script src="shin-response-data.js?v=1" defer></script>
@@ -28,20 +32,20 @@
   <script src="sou-course-options.js?v=1" defer></script>
   <script src="sou-course-spoken.js?v=1" defer></script>
   <script src="sou-course-data.js?v=1" defer></script>
-  <script src="shin-sounds.js?v=55" defer></script>
+  <script src="shin-sounds.js?v=56" defer></script>
   <script src="speed-warmup-data.js?v=1" defer></script>
   <script src="speed-warmup.js?v=1" defer></script>
   <script src="reading-catalog.js?v=3" defer></script>
   <script src="reading-answer-key.js?v=50" defer></script>
   <script src="reading-reviewed.js?v=53" defer></script>
   <script src="reading-guides.js?v=54" defer></script>
-  <script src="guided.js?v=54" defer></script>
-  <script src="reading.js?v=55" defer></script>
+  <script src="guided.js?v=56" defer></script>
+  <script src="reading.js?v=56" defer></script>
   <script src="nhat-viet-lines.js?v=1" defer></script>
   <script src="nhat-viet.js?v=1" defer></script>
   <link rel="stylesheet" href="study.css?v=3">
   <script src="kana.js?v=1" defer></script>
-  <script src="study.js?v=54" defer></script>
+  <script src="study.js?v=56" defer></script>
   <script src="practice-data.js?v=1" defer></script>
   <script src="practice.js?v=54" defer></script>
   <script src="viet.js?v=54" defer></script>
@@ -50,7 +54,15 @@
   <script src="phase5.js?v=54" defer></script>
   <link rel="stylesheet" href="focus.css?v=1">
   <script src="focus.js?v=1" defer></script>
-  <script src="app.js?v=55" defer></script>
+  <script src="past-exam-data.js?v=1" defer></script>
+  <script src="n3-engine.js?v=1" defer></script>
+  <script src="n3-local.js?v=1" defer></script>
+  <script src="quality-audit.js?v=1" defer></script>
+  <script src="offline-packs.js?v=1" defer></script>
+  <script src="n3-offline.js?v=1" defer></script>
+  <script src="n3-hub.js?v=1" defer></script>
+  <link rel="stylesheet" href="n3-hub.css?v=1">
+  <script src="app.js?v=56" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -62,7 +74,9 @@
       <a href="#home" data-page="home"><span aria-hidden="true">⌂</span> Tổng quan</a>
       <a href="#library" data-page="library"><span aria-hidden="true">▤</span> Giáo trình</a>
       <a href="#reading" data-page="reading"><span aria-hidden="true">文</span> Luyện đọc</a>
+      <a href="#exams" data-page="exams"><span aria-hidden="true">試</span> Kho đề</a>
       <a href="#review" data-page="review"><span aria-hidden="true">◎</span> Ôn lại <b id="nav-count" hidden></b></a>
+      <a href="#tools" data-page="tools"><span aria-hidden="true">⋯</span> Tiện ích</a>
     </nav>
     <div class="sidebar-footer">
       <span class="local-icon" aria-hidden="true">◈</span>

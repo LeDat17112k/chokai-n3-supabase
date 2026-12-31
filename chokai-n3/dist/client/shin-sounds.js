@@ -545,6 +545,8 @@ function initializeShinSound(exercise,chapter) {
   setTrack(attempt.track,attempt.position);
   window.addEventListener('pagehide',syncPosition);
   renderAnswers();
+  const focusQ=new URLSearchParams(location.hash.split('?')[1]).get('focusq');
+  if(focusQ!==null&&/^\d+$/.test(focusQ))requestAnimationFrame(()=>list.querySelector('input[data-index="'+focusQ+'"]')?.closest('fieldset')?.scrollIntoView({block:'center'}));
   stopShinSounds = () => {
     syncPosition();
     window.removeEventListener('pagehide',syncPosition);
